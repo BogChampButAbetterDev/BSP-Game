@@ -48,7 +48,7 @@ int Renderer::loadSpriteImage(const std::string &path)
     {
         std::cerr << "Texture loading failure: " << SDL_GetError() << " " << path << "\n";
         m_spriteTextures.push_back(m_defaultTex);
-        return -1;
+        return (int)m_spriteTextures.size() - 1;
     }
 
     SDL_Surface *converted = SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_ABGR8888);
@@ -340,13 +340,25 @@ void Renderer::drawFlats(const Map& map, int camSector)
     }
 }
 
-void Renderer::drawSprite(const Sprite3D &s, Vector3 c, float shade256)
+void Renderer::drawSprite(const Sprite3D& s, Vector3 c, float shade)
 {
+    if (s.texId < 0 || s.texId >= (int)m_spriteTextures.size()) return;
+    const Texture& tex = m_spriteTextures[s.texId];
+
+    float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
+    if (s.clipId >= 0)
+    {
+        SDL_FRect r = s.anim.rect(m_anims.get(s.clipId));
+        u0 = r.x / tex.width; u1 = (r.x + r.w) / tex.width;
+        v0 = r.y / tex.height; v1 = (r.y + r.h) / tex.height;
+    }
+
     Camera* cam = m_buf.activeCamera;
-    Vector2 pos = cam->projectCamSpace(c);
+    Vector2 p = cam->projectCamSpace(c);
     float halfW = 0.5f * s.width  * cam->getFocal() / c.z;
     float h = s.height * cam->getFocal() / c.z;
-    fillDepthQuadTex(&m_buf, (int)(pos.x - halfW), (int)(pos.y - h), (int)(pos.x + halfW), (int)pos.y, 1.0f / c.z, m_spriteTextures[s.texId], shade256);
+
+    fillDepthQuadTex(&m_buf, (int)(p.x - halfW), (int)(p.y - h), (int)(p.x + halfW), (int)p.y, 1.0f / c.z, tex, shade, u0, v0, u1, v1);
 }
 
 int Renderer::sectorAt(const Map& map, Vector2 p) const
@@ -386,7 +398,15 @@ static void drawWorldLine(Framebuffer* buf, Vector3 from, Vector3 to, uint32_t c
     drawLine(buf, pa, pb);
 }
 
-void Renderer::renderSprites(const std::vector<Sprite3D> &sprites, const Map& map)
+void Renderer::updateSprites(float dt)
+{
+    for (Sprite3D& s : m_sprites)
+    {
+        if (s.clipId >= 0) s.anim.update(m_anims.get(s.clipId), dt);
+    }
+}
+
+void Renderer::renderSprites(const std::vector<Sprite3D> &sprites, const Map &map)
 {
     Camera* cam = m_buf.activeCamera;
 

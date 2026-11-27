@@ -76,6 +76,8 @@ inline void drawLine(Framebuffer* buf, Vector2 a, Vector2 b)
     }
 }
 
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"
 static void drawWorldMarker(Framebuffer* buf, Vector3 p, uint32_t color, int radius)
 {
     Camera* cam = buf->activeCamera;
@@ -87,6 +89,7 @@ static void drawWorldMarker(Framebuffer* buf, Vector3 p, uint32_t color, int rad
         for (int dx = -radius; dx <= radius; dx++)
             buf->setPixelColor((int)s.x + dx, (int)s.y + dy, color);
 }
+#pragma clang diagnostic pop
 
 inline int clipNear(const Vector3* in, size_t n, float nearZ, Vector3* out)
 {
@@ -399,7 +402,7 @@ inline void fillDepthQuad(Framebuffer* buf, int x0, int y0, int x1, int y1, floa
     }
 }
 
-inline void fillDepthQuadTex(Framebuffer* buf, int x0, int y0, int x1, int y1, float invZ, const Texture& tex, float shade)
+inline void fillDepthQuadTex(Framebuffer* buf, int x0, int y0, int x1, int y1, float invZ, const Texture& tex, float shade, float u0, float v0, float u1, float v1)
 {
     float w = float(x1 - x0), h = float(y1 - y0);
     if (w <= 0.0f || h <= 0.0f) return;
@@ -413,13 +416,13 @@ inline void fillDepthQuadTex(Framebuffer* buf, int x0, int y0, int x1, int y1, f
 
     for (int y = y0; y < y1; y++)
     {
-        float v = (y + 0.5f - oy) / h;
+        float v = v0 + (y + 0.5f - oy) / h * (v1 - v0);
         for (int x = x0; x < x1; x++)
         {
             int i = y * DEF_WIN_WIDTH + x;
             if (invZ <= buf->depth[i]) continue;
 
-            float u = (x + 0.5f - ox) / w;
+            float u = u0 + (x + 0.5f - ox) / w * (u1 - u0);
             uint32_t color = tex.sample(u, v);
             if ((color >> 24) == 0) continue;
             buf->pixels[i] = scaleColorFixed(color, shade256);

@@ -2,10 +2,14 @@
 #include <vector>
 #include <SDL3/SDL.h>
 
+#include "anim_clip.hpp"
 #include "sprite.hpp"
 
 struct Animation
 {
+    AnimationClip clip;
+    AnimPlayer player;
+
     Animation() {}
 
     void setImage(const std::string& path, SDL_Renderer* SDLRen) 

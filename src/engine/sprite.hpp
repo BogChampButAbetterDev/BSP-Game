@@ -58,12 +58,3 @@ struct Sprite
     SDL_FRect src = {0, 0, 0, 0};
     SDL_FRect dst = {0, 0, 0, 0};
 };
-
-struct Sprite3D
-{
-    int texId = -1;
-    Vector3 pos = {};
-
-    int height = 0;
-    int width = 0;
-};

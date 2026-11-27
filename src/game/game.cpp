@@ -83,6 +83,7 @@ void Game::run()
 
         pollEvents();
 
+        m_ren.updateSprites(delta);
         m_play.update(delta);
 
         SDL_SetRenderDrawColor(m_sdlren, 0, 0, 0, 255);
