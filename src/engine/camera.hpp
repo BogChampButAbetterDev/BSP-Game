@@ -39,6 +39,8 @@ public:
     float getCosPitch() const { return std::cos(deg2rad(m_pitch)); }
     float getSinPitch() const { return std::sin(deg2rad(m_pitch)); }
 
+    Vector3 getLookDir() const { return camToWorldDir({0, 0, 1}); }
+
     float getEyeHeight() const { return m_eyeHeight; }
 
     float getFocal() const { return (float)m_focalLen; }

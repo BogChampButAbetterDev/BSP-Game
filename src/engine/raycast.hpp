@@ -80,7 +80,7 @@ inline RayHit cast(const std::vector<Wall> &walls, const std::vector<Sector> &se
         return out;
     };
 
-    auto posAt = [&](float t) { return Vector2(o.x + d.x * (len * t), o.z + d.x * (len * t)); };
+    auto posAt = [&](float t) { return Vector2(o.x + d.x * (len * t), o.z + d.z * (len * t)); };
     auto yAt = [&](float t) -> float { return o.y + d.y * (len * t); };
 
     int sec = startSector;
@@ -128,7 +128,7 @@ inline RayHit cast(const std::vector<Wall> &walls, const std::vector<Sector> &se
             return makeHit(HitType::CEILING, tCeil, sec, -1);
         }
         
-        if (hitWall == 0) return {};
+        if (hitWall < 0) return {};
         if (walls[hitWall].backSect < 0) return makeHit(HitType::WALL, tWall, sec, hitWall);
 
         int other = (walls[hitWall].frontSect == sec) ? walls[hitWall].backSect : walls[hitWall].frontSect;

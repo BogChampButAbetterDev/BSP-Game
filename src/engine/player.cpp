@@ -48,7 +48,7 @@ void Player::snapToFloor()
 void Player::fireTrace()
 {
     if (!m_rayWorld) return;
-    Ray ray{ TRACE_MAX_DIST, m_cam->getForward(), m_cam->getPos() };
+    Ray ray{ TRACE_MAX_DIST, m_cam->getLookDir(), m_cam->getPos() };
     RayHit h = m_rayWorld->castRay(ray);
     m_traces.push_back(makeTrace(ray, h));
 }
