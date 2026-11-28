@@ -9,6 +9,8 @@
 #include "engine/collision.hpp"
 #include "engine/raycast.hpp"
 
+#include "actors/actor_jim.hpp"
+
 #include "engine/bsp/bsp_build.hpp"
 
 #include "globals/build_info.hpp"

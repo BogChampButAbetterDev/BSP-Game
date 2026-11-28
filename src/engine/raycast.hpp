@@ -96,7 +96,7 @@ inline RayHit cast(const std::vector<Wall> &walls, const std::vector<Sector> &se
             float t, u;
             if (flat.intersect(walls[wIdx].line, t, u))
             {
-                if (t > 0 && t < tWall)
+                if (t > tCur && t < tWall)
                 {
                     tWall = t;
                     hitWall = wIdx;

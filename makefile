@@ -17,6 +17,7 @@ SRC = \
 	$(wildcard src/engine/bsp/*.cpp) \
 	$(wildcard src/renderer/*.cpp) \
 	$(wildcard src/game/*.cpp) \
+	$(wildcard src/game/actors/*.cpp) \
 	$(wildcard src/engine/math/*.cpp) \
 	$(wildcard src/globals/*.cpp) \
 	$(wildcard src/third_party/*.cpp)

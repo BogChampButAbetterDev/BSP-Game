@@ -50,6 +50,9 @@ void Game::run()
 
     m_ren.getBuf()->setActiveCamera(&m_play.getCam());
 
+    Jim j;
+    j.init(&m_ren);
+
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
     char title_buf[64];
