@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "engine/texture.hpp"
+#include "engine/resource/texture.hpp"
 #include "engine/math/vectors.hpp"
 #include "globals/globals.hpp"
 

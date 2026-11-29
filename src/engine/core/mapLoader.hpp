@@ -4,40 +4,8 @@
 #include <vector>
 #include <sstream>
 #include <string>
-#include <unordered_map>
 
-#include "camera.hpp"
-#include "math/geometry.hpp"
-#include "math/vectors.hpp"
-
-#include "bsp/bsp.hpp"
-
-struct Map
-{
-    std::string name = "";
-    Vector3 playerPos = {0, 0, 0};
-    std::vector<Wall> walls;
-
-    std::vector<Sector> sectors;
-
-    std::unordered_map<int, int> sectorSlotById;
-
-    int slotOfSector(int id) const
-    {
-        auto it = sectorSlotById.find(id);
-        return it == sectorSlotById.end() ? -1 : it->second;
-    }
-
-    std::vector<std::string> texturePaths;
-    std::vector<std::string> skyPaths;
-
-    BSPTree tree;
-
-    void onLoad(Camera& cam)
-    {
-        cam.setPos(playerPos);
-    }
-};
+#include "../world/map.hpp"
 
 enum class ParseState
 {

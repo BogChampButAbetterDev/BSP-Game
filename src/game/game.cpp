@@ -28,11 +28,13 @@ void Game::run()
 {
     m_ml = MapLoader("maps/Highlands.lvl");
     m_map = m_ml.read();
-    m_ren.loadTextures(m_map.texturePaths);
-    m_ren.loadSkyFaces(m_map.skyPaths);
+    m_resource.loadSky(m_map.skyPaths);
+    for (const std::string& p : m_map.texturePaths)
+        m_resource.loadWallTexture(p);
+
     m_map.tree = buildBSP(m_map.walls);
 
-    m_play = Player({0, 0, 0}, m_sdlren);
+    m_play = Player({0, 0, 0}, m_sdlren, m_debugTraces);
 
     m_world = CollisionWorld(&m_map.tree, &m_map.sectors);
     m_play.setWorld(&m_world);
@@ -46,12 +48,12 @@ void Game::run()
     {
         .dir = {0.8f, 0.3f, 0.5f}
     };
-    m_ren.regLight(light);
+    m_ren.setLight(light);
 
     m_ren.getBuf()->setActiveCamera(&m_play.getCam());
 
     Jim j;
-    j.init(&m_ren);
+    j.init(&m_resource, &m_entities);
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
@@ -84,31 +86,25 @@ void Game::run()
             }
         }
 
-        pollEvents();
+        pollEvents(); 
 
-        m_ren.updateSprites(delta);
+        updateSprites(m_entities.getAllSprites(), m_resource.getAnims(), delta);
         m_play.update(delta);
+
+        if constexpr (IS_DEBUG) m_debugTraces.update(delta);
 
         SDL_SetRenderDrawColor(m_sdlren, 0, 0, 0, 255);
         SDL_RenderClear(m_sdlren);
-        m_ren.beginRender();
+        m_ren.begin();
 
         if constexpr (IS_DEBUG)
         {
-            if (m_state == GAME_STATE::PLAY_DEBUG)
-                m_ren.renderMapDBGCLR(m_map);
-            else if (m_state == GAME_STATE::DEBUG)
-                m_ren.render2DView(m_map);
-            else
-            {
-                m_ren.renderMap(m_map);
-                m_ren.renderDebugTraces(m_play.getTraces());
-            }
+            m_ren.renderScene(m_map, m_resource, m_entities.getAllSprites(), m_debugTraces.traces());
         }
         else
-            m_ren.renderMap(m_map);
+            m_ren.renderScene(m_map, m_resource, m_entities.getAllSprites());
 
-        m_ren.endRender();
+        m_ren.end();
 
         m_play.render();
         SDL_RenderPresent(m_sdlren);

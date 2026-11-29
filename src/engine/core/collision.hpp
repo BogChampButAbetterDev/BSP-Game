@@ -4,8 +4,8 @@
 #include <functional>
 #include <vector>
 
-#include "bsp/bsp.hpp"
-#include "math/geometry.hpp"
+#include "engine/bsp/bsp.hpp"
+#include "engine/math/geometry.hpp"
 
 struct CollisionParams
 {

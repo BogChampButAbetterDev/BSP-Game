@@ -3,7 +3,7 @@
 #include <SDL3/SDL.h>
 
 #include "anim_clip.hpp"
-#include "sprite.hpp"
+#include "engine/core/sprite.hpp"
 
 struct Animation
 {

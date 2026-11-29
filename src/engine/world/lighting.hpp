@@ -2,7 +2,7 @@
 #include <iostream>
 #include <algorithm>
 
-#include "math/geometry.hpp"
+#include "engine/math/geometry.hpp"
 #include "globals/color.hpp"
 
 struct DirectionalLight

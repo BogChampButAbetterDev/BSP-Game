@@ -1,13 +1,14 @@
 #pragma once
 #include <iostream>
-#include "engine/platform.hpp"
+#include "engine/core/platform.hpp"
 #include "renderer/renderer.hpp"
-#include "engine/camera.hpp"
-#include "engine/player.hpp"
-#include "engine/input.hpp"
-#include "engine/mapLoader.hpp"
-#include "engine/collision.hpp"
-#include "engine/raycast.hpp"
+#include "engine/world/camera.hpp"
+#include "engine/world/player.hpp"
+#include "engine/core/input.hpp"
+#include "engine/core/mapLoader.hpp"
+#include "engine/core/collision.hpp"
+#include "engine/core/raycast.hpp"
+#include "engine/resource/entity_manager.hpp"
 
 #include "actors/actor_jim.hpp"
 
@@ -43,6 +44,11 @@ private:
 
     Uint64 lastTime = 0;
     float delta = 0.0f; 
+
+    ResourceManager m_resource;
+    EntityManager m_entities;
+
+    DebugTraceBuffer m_debugTraces;
     
     Player m_play;
 

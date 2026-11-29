@@ -5,11 +5,11 @@
 
 #include <SDL3/SDL.h>
 
-#include "collision.hpp"
-#include "raycast.hpp"
+#include "engine/core/collision.hpp"
+#include "engine/core/raycast.hpp"
 #include "camera.hpp"
 
-#include "animation.hpp"
+#include "engine/resource/animation.hpp"
 
 enum class AnimState { HAND_IDLE, SPELL_BASIC };
 
@@ -17,14 +17,13 @@ class Player
 {
 public:
     Player() {}
-    Player(Vector3 pos, SDL_Renderer* SDLRen);
+    Player(Vector3 pos, SDL_Renderer* SDLRen, DebugTraceBuffer& traceBuf);
 
     Camera& getCam() const { return *m_cam; }
 
     void setWorld(const CollisionWorld* w) { m_world = w; }
     void setRayWorld(const RayWorld* r)    { m_rayWorld = r; }
-
-    const std::vector<DebugTrace>& getTraces() const { return m_traces; }
+    void setDebugTraces(DebugTraceBuffer* b) { m_debugTraces = b; }
 
     void update(float delta);
     void render();
@@ -39,7 +38,7 @@ private:
     CollisionParams m_col;
 
     const RayWorld* m_rayWorld = nullptr;
-    std::vector<DebugTrace> m_traces;
+    DebugTraceBuffer* m_debugTraces = nullptr;
 
     void fireTrace();
 

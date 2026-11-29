@@ -25,10 +25,11 @@ inline constexpr float CROSSHAIR_ANCHOR_Y = HALF_HT  - ((CROSSHAIR_FRAME.h * CRO
 
 static constexpr float TRACE_MAX_DIST = 100.0f;
 
-Player::Player(Vector3 pos, SDL_Renderer* ren)
+Player::Player(Vector3 pos, SDL_Renderer* ren, DebugTraceBuffer& traceBuf)
 {
     m_cam = std::make_unique<Camera>(pos);
     m_ren = ren;
+    m_debugTraces = &traceBuf;
 
     initAnims();
 }
@@ -49,8 +50,9 @@ void Player::fireTrace()
 {
     if (!m_rayWorld) return;
     Ray ray{ TRACE_MAX_DIST, m_cam->getLookDir(), m_cam->getPos() };
-    RayHit h = m_rayWorld->castRay(ray);
-    m_traces.push_back(makeTrace(ray, h));
+    RayHit hit = m_rayWorld->castRay(ray);
+    if (m_debugTraces)
+        m_debugTraces->add(makeTrace(ray, hit));
 }
 
 void Player::updateVertical(float delta)
@@ -164,9 +166,6 @@ void Player::update(float delta)
     }
 
     currAnim().update(delta);
-
-    for (DebugTrace& t : m_traces) t.life -= delta;
-    m_traces.erase(std::remove_if(m_traces.begin(), m_traces.end(), [](const DebugTrace& t) { return t.life <= 0.0f; }), m_traces.end());
 }
 
 void Player::render()

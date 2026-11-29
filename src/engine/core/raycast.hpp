@@ -2,11 +2,12 @@
 #include <algorithm>
 #include <limits>
 #include <vector>
+#include <span>
 
-#include "engine/collision.hpp"
+#include "collision.hpp"
 
-#include "math/vectors.hpp"
-#include "math/geometry.hpp"
+#include "engine/math/vectors.hpp"
+#include "engine/math/geometry.hpp"
 
 #include "globals/build_info.hpp"
 
@@ -64,10 +65,10 @@ inline RayHit cast(const std::vector<Wall> &walls, const std::vector<Sector> &se
     Vector3 d = ray.dir.normalized();
     float len = ray.maxDist;
 
-    float tCur = 0;
-    int skipWall = -1;
+    float currentRayPos = 0;
+    int lastCrossedWall = -1;
 
-    Line flat = Line({o.x, o.z}, {o.x + d.x * len, o.z + d.z * len});
+    Line rayXZ = Line({o.x, o.z}, {o.x + d.x * len, o.z + d.z * len});
 
     auto makeHit = [&](HitType hit, float t, int sector, int wall) -> RayHit
     {
@@ -87,18 +88,18 @@ inline RayHit cast(const std::vector<Wall> &walls, const std::vector<Sector> &se
 
     for (int step = 0; step < MAX_STEPS; step++)
     {
-        float tWall = 1.0f;
+        float closestWall = 1.0f;
         int hitWall = -1;
 
         for (int wIdx : sectorWalls[sec])
         {
-            if (wIdx == skipWall) continue;
+            if (wIdx == lastCrossedWall) continue;
             float t, u;
-            if (flat.intersect(walls[wIdx].line, t, u))
+            if (rayXZ.intersect(walls[wIdx].line, t, u))
             {
-                if (t > tCur && t < tWall)
+                if (t > currentRayPos && t < closestWall)
                 {
-                    tWall = t;
+                    closestWall = t;
                     hitWall = wIdx;
                 }
             }
@@ -107,33 +108,34 @@ inline RayHit cast(const std::vector<Wall> &walls, const std::vector<Sector> &se
         auto floorGap = [&](float t) -> float { return yAt(t) - sectors[sec].floorAt(posAt(t)); };
         auto ceilGap = [&](float t) -> float { return sectors[sec].ceilAt(posAt(t)) - yAt(t); }; // (-) up
 
-        float tFloor = std::numeric_limits<float>::infinity();
-        float f0 = floorGap(tCur);
-        float f1 = floorGap(tWall);
+        float floorCrossPoint = std::numeric_limits<float>::infinity();
+        float f0 = floorGap(currentRayPos);
+        float f1 = floorGap(closestWall);
         if (f0 >= 0 && f1 < 0)
-            tFloor = tCur + (tWall - tCur) * f0 / (f0 - f1);
+            floorCrossPoint = currentRayPos + (closestWall - currentRayPos) * f0 / (f0 - f1);
 
-        float tCeil = std::numeric_limits<float>::infinity();
-        float c0 = ceilGap(tCur);
-        float c1 = ceilGap(tWall);
+        float ceilingCrossPoint = std::numeric_limits<float>::infinity();
+        float c0 = ceilGap(currentRayPos);
+        float c1 = ceilGap(closestWall);
         if (c0 >= 0 && c1 < 0)
-            tCeil = tCur + (tWall - tCur) * c0 / (c0 - c1);
+            ceilingCrossPoint = currentRayPos + (closestWall - currentRayPos) * c0 / (c0 - c1);
 
-        if (tFloor <= tCeil && tFloor <= tWall)
-            return makeHit(HitType::FLOOR, tFloor, sec, -1);
-        if (tCeil < tFloor && tCeil <= tWall)
+        if (floorCrossPoint <= ceilingCrossPoint && floorCrossPoint <= closestWall)
+            return makeHit(HitType::FLOOR, floorCrossPoint, sec, -1);
+
+        if (ceilingCrossPoint < floorCrossPoint && ceilingCrossPoint <= closestWall)
         {
             if (sectors[sec].sky)
                 return {};
-            return makeHit(HitType::CEILING, tCeil, sec, -1);
+            return makeHit(HitType::CEILING, ceilingCrossPoint, sec, -1);
         }
         
         if (hitWall < 0) return {};
-        if (walls[hitWall].backSect < 0) return makeHit(HitType::WALL, tWall, sec, hitWall);
+        if (walls[hitWall].backSect < 0) return makeHit(HitType::WALL, closestWall, sec, hitWall);
 
         int other = (walls[hitWall].frontSect == sec) ? walls[hitWall].backSect : walls[hitWall].frontSect;
-        Vector2 posXZ = posAt(tWall);
-        float y = yAt(tWall);
+        Vector2 posXZ = posAt(closestWall);
+        float y = yAt(closestWall);
         
         float lo  = std::max(sectors[sec].floorAt(posXZ), sectors[other].floorAt(posXZ));
         float hi = std::min(sectors[sec].ceilAt(posXZ), sectors[other].ceilAt(posXZ));
@@ -142,13 +144,13 @@ inline RayHit cast(const std::vector<Wall> &walls, const std::vector<Sector> &se
         if ((y >= lo && y <= hi) || skyGap)
         {
             sec = other;
-            skipWall = hitWall;
-            tCur = tWall;
+            lastCrossedWall = hitWall;
+            currentRayPos = closestWall;
             continue;
         }
         else
         {
-            return makeHit(HitType::WALL, tWall, sec, hitWall);
+            return makeHit(HitType::WALL, closestWall, sec, hitWall);
         }
     }
 
@@ -209,3 +211,19 @@ inline DebugTrace makeTrace(const Ray& ray, const RayHit& hit)
 
     return {};
 }
+
+class DebugTraceBuffer
+{
+public:
+    void add(const DebugTrace& t) { if constexpr (IS_DEBUG) m_traces.push_back(t); }
+
+    void update(float dt)
+    {
+        std::erase_if(m_traces, [&](DebugTrace& t) { t.life -= dt; return t.life <= 0.0f; });
+    }
+
+    std::span<const DebugTrace> traces() const { return m_traces; }
+
+private:
+    std::vector<DebugTrace> m_traces;
+};

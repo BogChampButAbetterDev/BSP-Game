@@ -15,6 +15,12 @@ SRC = \
 	src/main.cpp \
 	$(wildcard src/engine/*.cpp) \
 	$(wildcard src/engine/bsp/*.cpp) \
+	$(wildcard src/engine/resource/*.cpp) \
+	$(wildcard src/engine/world/*.cpp) \
+	$(wildcard src/engine/raycast/*.cpp) \
+	$(wildcard src/engine/collision/*.cpp) \
+	$(wildcard src/engine/core/*.cpp) \
+	$(wildcard src/engine/sprite/*.cpp) \
 	$(wildcard src/renderer/*.cpp) \
 	$(wildcard src/game/*.cpp) \
 	$(wildcard src/game/actors/*.cpp) \

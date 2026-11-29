@@ -3,7 +3,7 @@
 #include <SDL3/SDL.h>
 #include <vector>
 
-#include "engine/camera.hpp"
+#include "engine/world/camera.hpp"
 
 #include "globals/globals.hpp"
 #include "globals/color.hpp"
