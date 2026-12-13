@@ -1,4 +1,5 @@
 CXX = clang++
+WINDRES = windres
 BASE_CXXFLAGS = -Wall -std=c++20 -MMD -MP -I./src -I/ucrt64/include/SDL3
 
 # Debug build flags (default)
@@ -10,6 +11,9 @@ RELEASE_CXXFLAGS = $(BASE_CXXFLAGS) -O3 -DNDEBUG
 # Profile build flags
 PROFILE_CXXFLAGS = $(BASE_CXXFLAGS) -g -gcodeview -O2
 PROFILE_LDFLAGS = -fuse-ld=lld -Wl,--pdb=
+
+RC = game.rc
+RES_OBJ = obj/game_res.o
 
 SRC = \
 	src/main.cpp \
@@ -51,12 +55,17 @@ PROFILE_TARGET = bin/game_profile.exe
 
 LIBS = -lSDL3 -lSDL3_image -lSDL3_ttf
 
+# --- Resource Compilation ---
+$(RES_OBJ): $(RC)
+	mkdir -p $(dir $@)
+	$(WINDRES) $< -O coff -o $@
+
 # --- Default Debug Build ---
 all: $(TARGET)
 
-$(TARGET): $(OBJ)
+$(TARGET): $(OBJ) $(RES_OBJ)
 	mkdir -p bin
-	$(CXX) $(CXXFLAGS) $(OBJ) -o $(TARGET) $(LIBS) -mconsole
+	$(CXX) $(CXXFLAGS) $(OBJ) $(RES_OBJ) -o $(TARGET) $(LIBS) -mconsole
 
 obj/%.o: src/%.cpp
 	mkdir -p $(dir $@)
@@ -67,9 +76,9 @@ release: $(RELEASE_TARGET)
 	cp -r assets $(RELEASE_DIR)/ 2>/dev/null || true
 	ldd $(RELEASE_TARGET) | grep '/ucrt64/bin/' | awk '{print $$3}' | xargs -I {} cp {} $(RELEASE_DIR)/
 
-$(RELEASE_TARGET): $(RELEASE_OBJ)
+$(RELEASE_TARGET): $(RELEASE_OBJ) $(RES_OBJ)
 	mkdir -p $(RELEASE_DIR)
-	$(CXX) $(RELEASE_CXXFLAGS) -s $(RELEASE_OBJ) -o $(RELEASE_TARGET) $(LIBS) -mwindows
+	$(CXX) $(RELEASE_CXXFLAGS) -s $(RELEASE_OBJ) $(RES_OBJ) -o $(RELEASE_TARGET) $(LIBS) -mwindows
 
 obj_release/%.o: src/%.cpp
 	mkdir -p $(dir $@)
@@ -80,18 +89,18 @@ demo: $(DEMO_TARGET)
 	cp -r assets $(DEMO_DIR)/ 2>/dev/null || true
 	ldd $(DEMO_TARGET) | grep '/ucrt64/bin/' | awk '{print $$3}' | xargs -I {} cp {} $(DEMO_DIR)/
 
-$(DEMO_TARGET): $(DEMO_OBJ)
+$(DEMO_TARGET): $(DEMO_OBJ) $(RES_OBJ)
 	mkdir -p $(DEMO_DIR)
-	$(CXX) $(RELEASE_CXXFLAGS) -DDEMO_BUILD -s $(DEMO_OBJ) -o $(DEMO_TARGET) $(LIBS) -mwindows
+	$(CXX) $(RELEASE_CXXFLAGS) -DDEMO_BUILD -s $(DEMO_OBJ) $(RES_OBJ) -o $(DEMO_TARGET) $(LIBS) -mwindows
 
 obj_demo/%.o: src/%.cpp
 	mkdir -p $(dir $@)
 	$(CXX) $(RELEASE_CXXFLAGS) -DDEMO_BUILD -c $< -o $@
 
 # --- Profile Build & Run ---
-$(PROFILE_TARGET): $(PROFILE_OBJ)
+$(PROFILE_TARGET): $(PROFILE_OBJ) $(RES_OBJ)
 	mkdir -p bin
-	$(CXX) $(PROFILE_LDFLAGS) $(PROFILE_OBJ) -o $(PROFILE_TARGET) $(LIBS) -mconsole
+	$(CXX) $(PROFILE_LDFLAGS) $(PROFILE_OBJ) $(RES_OBJ) -o $(PROFILE_TARGET) $(LIBS) -mconsole
 
 obj_profile/%.o: src/%.cpp
 	mkdir -p $(dir $@)
