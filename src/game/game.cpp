@@ -52,8 +52,8 @@ void Game::run()
 
     m_ren.getBuf()->setActiveCamera(&m_play.getCam());
 
-    Jim j;
-    j.init(&m_resource, &m_entities);
+    m_entities.registerType<Jim>("jimFactory");
+    m_entities.spawn("jimFactory", m_resource, {0, 0, 8});
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
@@ -88,7 +88,7 @@ void Game::run()
 
         pollEvents(); 
 
-        updateSprites(m_entities.getAllSprites(), m_resource.getAnims(), delta);
+        m_entities.updateEntities(delta, m_resource.getAnims());
         m_play.update(delta);
 
         if constexpr (IS_DEBUG) m_debugTraces.update(delta);

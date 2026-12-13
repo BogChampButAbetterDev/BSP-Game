@@ -8,6 +8,8 @@
 #include "globals/globals.hpp"
 #include "globals/color.hpp"
 
+constexpr float CLIP_NEAR = 1e-5f;
+
 struct Framebuffer
 {   
     SDL_Texture* tex = nullptr;

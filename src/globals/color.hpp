@@ -20,7 +20,7 @@ constexpr Color unpackRGB(uint32_t color)
     Color out;
     out.r = (uint8_t)(color & 0x000000FFu);
     out.g = (uint8_t)((color >> 8) & 0xFFu);
-    out.b = (uint8_t)((color >> 16) & 0xFFu);
+    out.b = (uint8_t)((color >> 16) & 0xFFu); 
     return out;
 }
 

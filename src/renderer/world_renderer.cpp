@@ -2,13 +2,13 @@
 
 void WorldRenderer::render(Framebuffer &buf, const Map &map, const ResourceManager &res, const DirectionalLight &light)
 {
-    Vector3 cp = buf.activeCamera->getPos();
-    Vector2 camPos = { cp.x, cp.z };
+    Vector3 currentPos = buf.activeCamera->getPos();
+    Vector2 camPosXZ = { currentPos.x, currentPos.z };
 
-    int camSector = findCameraSector(map, camPos);
+    int camSector = findCameraSector(map, camPosXZ);
     buf.camSector = camSector;
 
-    drawWalls(buf, map, res, light, camPos, camSector);
+    drawWalls(buf, map, res, light, camPosXZ, camSector);
 
     buf.drawSector = -1;
     drawFlats(buf, map, res, camSector);

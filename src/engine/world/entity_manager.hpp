@@ -1,0 +1,43 @@
+#pragma once
+#include <unordered_map>
+#include <vector>
+#include <functional>
+#include <memory>
+
+#include "engine/core/sprite3D.hpp"
+#include "actor.hpp"
+
+using ActorFactory = std::function<std::unique_ptr<Actor>()>;
+
+class EntityManager
+{
+public:
+    // mutable
+    std::vector<Sprite3D>& getAllSprites() { return m_sprites; }
+    // read only
+    const std::vector<Sprite3D>& getAllSprites() const { return m_sprites; }
+
+    Sprite3D getSprite(int id) const { return m_sprites.at(id); }
+    void addSprite(const Sprite3D& sprite) { m_sprites.push_back(sprite); }
+
+    Actor& getObject(int id) { return *m_gameObjects[id]; }
+
+    template <class ActorType>
+    void registerType(const std::string& name) // naming convention is camel case: <actor name>Factory 
+    {
+        m_factories[name] = [] { return std::make_unique<ActorType>(); };
+    }
+
+    Actor* spawn(const std::string& name, ResourceManager& res, Vector3 pos);
+
+    void updateEntities(float dt, const AnimLibrary& anims);
+
+private:
+    std::vector<Sprite3D> m_sprites;
+    std::vector<std::unique_ptr<Actor>> m_gameObjects;
+
+    std::unordered_map<std::string, ActorFactory> m_factories;
+
+    // next Id given to an actor
+    int m_nextId = 0;
+};

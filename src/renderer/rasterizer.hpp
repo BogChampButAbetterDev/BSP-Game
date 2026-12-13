@@ -10,7 +10,6 @@
 #include "engine/math/geometry.hpp"
 #include "engine/resource/texture.hpp"
 
-constexpr float CLIP_NEAR = 1e-5f;
 constexpr int MAX_CLIP_VERTS = 8;
 
 static inline bool clipLineToScreen(Vector2& a, Vector2& b)

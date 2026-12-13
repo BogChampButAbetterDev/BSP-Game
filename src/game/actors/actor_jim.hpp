@@ -1,25 +1,30 @@
 #pragma once
-#include "engine/resource/resource_manager.hpp"
-#include "engine/resource/entity_manager.hpp"
+#include <memory>
+#include "engine/world/actor.hpp"
 
-class Jim
+class Jim : public Actor
 {
 public:
-    Jim() {}
-
-    void init(ResourceManager* res, EntityManager* eMan)
+    void init(ResourceManager& res) override
     {
-        Sprite3D jim;
-        jim.texId = res->loadSpriteTexture("assets/people/wizard char walk.png");
+        self.sprite.texId = res.loadSpriteTexture("assets/people/wizard char walk.png");
+
         AnimationClip idle;
         idle.frameTime = 0.15f;
         idle.addFrame({19, 18, 24, 32});
-        int idleId = res->addClip(idle);
+        int idleId = res.addClip(idle);
 
-        jim.height = 4.0f * 24.0f / 32.0f;
-        jim.width = 2.0f;
-        jim.pos = { 0, 0.0, 8 };
-        jim.play(idleId);
-        eMan->addSprite(jim);
+        self.sprite.height = 4.0f * 24.0f / 32.0f;
+        self.sprite.width  = 2.0f;
+        self.sprite.play(idleId);
+
+        self.pos    = { 0, 0, 8 };
+        self.radius = 0.8f;
+        self.height = self.sprite.height;
+        self.health = 50.0f;
+    }
+
+    void update(float dt) override
+    {
     }
 }; 

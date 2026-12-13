@@ -8,7 +8,7 @@
 #include "engine/core/mapLoader.hpp"
 #include "engine/core/collision.hpp"
 #include "engine/core/raycast.hpp"
-#include "engine/resource/entity_manager.hpp"
+#include "engine/world/entity_manager.hpp"
 
 #include "actors/actor_jim.hpp"
 

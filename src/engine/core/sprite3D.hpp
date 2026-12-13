@@ -1,9 +1,11 @@
 #pragma once
 
 #include "renderer/framebuffer.hpp"
+#include "renderer/rasterizer.hpp"
 #include "engine/resource/anim_clip.hpp"
 #include "engine/math/vectors.hpp"
 #include "engine/resource/resource_manager.hpp"
+#include "mapLoader.hpp"
 
 struct Sprite3D
 {
