@@ -10,6 +10,19 @@ public:
     // called by the entity manager 
     virtual void update(float dt) = 0;
 
+    virtual void onDamage(float amount)
+    {
+        if (self.health <= 0.0f) 
+        {
+            self.pendingRemove = true;
+            return;
+        }
+        
+        self.health -= amount;
+    }
+
+    virtual void onTouch(Actor& other) {}
+
     virtual ~Actor() = default;
 
     Entity self;

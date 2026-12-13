@@ -1,5 +1,7 @@
 #include "entity_manager.hpp"
 
+constexpr float RAY_EPSILON = 1e-8f;
+
 Actor *EntityManager::spawn(const std::string &name, ResourceManager &res, Vector3 pos)
 {
     auto fac = m_factories.find(name);
@@ -11,6 +13,7 @@ Actor *EntityManager::spawn(const std::string &name, ResourceManager &res, Vecto
     actor->self.id = m_nextId++;
 
     Actor* actorRaw = actor.get();
+    m_actorById[actor->self.id] = actorRaw;
     m_gameObjects.push_back(std::move(actor));
     // at this point actor = nullptr use actorRaw
     return actorRaw;
@@ -31,4 +34,39 @@ void EntityManager::updateEntities(float dt, const AnimLibrary &anims)
         currentEntity.sprite.pos = currentEntity.pos;
         if (currentEntity.alive) m_sprites.push_back(currentEntity.sprite);
     }
+
+    removeDead();
+}
+
+EntityRayHit EntityManager::raycast(const Ray &ray, float maxT, int ignoreEntityId) const
+{
+    EntityRayHit best;
+    best.t = maxT;
+
+    for (const auto& actor : m_gameObjects)
+    {
+        const Entity& entity = actor->self;
+        if (!entity.alive || entity.id == ignoreEntityId) continue;
+
+        // 2D circle test ray = origin + d * t
+        float oX = ray.origin.x - entity.pos.x;
+        float oZ = ray.origin.z - entity.pos.z;
+        float A = ray.dir.x * ray.dir.x + ray.dir.z * ray.dir.z;
+        if (A < RAY_EPSILON) continue;
+
+        float B = oX * ray.dir.x + oZ * ray.dir.z;
+        float C = oX * oX + oZ * oZ  - entity.radius * entity.radius;
+        float disc = B * B - A * C;
+        if (disc < 0.0f) continue;
+
+        float t = (-B - std::sqrt(disc)) / A;
+        if (t < 0.0f || t >= best.t) continue; // behind or out of range
+
+        float y = ray.origin.y + ray.dir.y * t;
+        if (y < entity.pos.y || y > entity.pos.y + entity.height) continue;
+
+        best = { entity.id, t };
+    }
+
+    return best;
 }

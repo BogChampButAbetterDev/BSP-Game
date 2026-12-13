@@ -11,5 +11,7 @@ struct Entity
     Sprite3D sprite;
     bool alive = true;
 
+    bool pendingRemove = false;
+
     int id;
 };

@@ -157,6 +157,7 @@ inline RayHit cast(const std::vector<Wall> &walls, const std::vector<Sector> &se
     return {};
 }
 
+// should only know that the map exists and not entities
 class RayWorld
 {
 public:

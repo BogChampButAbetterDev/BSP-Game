@@ -9,6 +9,8 @@
 #include "engine/core/raycast.hpp"
 #include "camera.hpp"
 
+#include "entity_manager.hpp"
+
 #include "engine/resource/animation.hpp"
 
 enum class AnimState { HAND_IDLE, SPELL_BASIC };
@@ -17,7 +19,7 @@ class Player
 {
 public:
     Player() {}
-    Player(Vector3 pos, SDL_Renderer* SDLRen, DebugTraceBuffer& traceBuf);
+    Player(Vector3 pos, SDL_Renderer* SDLRen, DebugTraceBuffer& traceBuf, EntityManager* eMan);
 
     Camera& getCam() const { return *m_cam; }
 
@@ -58,4 +60,6 @@ private:
     Animation handIdle;
     Animation spellBasic;
     Animation crosshair;
+
+    EntityManager* m_eMan;
 };

@@ -5,13 +5,20 @@
 #include <memory>
 
 #include "engine/core/sprite3D.hpp"
+#include "engine/core/raycast.hpp"
 #include "actor.hpp"
 
 using ActorFactory = std::function<std::unique_ptr<Actor>()>;
 
+struct EntityRayHit 
+{ 
+    int id = -1; 
+    float t = 0.0f; 
+};
+
 class EntityManager
 {
-public:
+public: // engine level functionality
     // mutable
     std::vector<Sprite3D>& getAllSprites() { return m_sprites; }
     // read only
@@ -20,7 +27,10 @@ public:
     Sprite3D getSprite(int id) const { return m_sprites.at(id); }
     void addSprite(const Sprite3D& sprite) { m_sprites.push_back(sprite); }
 
-    Actor& getObject(int id) { return *m_gameObjects[id]; }
+    Actor* findActor(int id) const{
+        auto actorIt = m_actorById.find(id);
+        return actorIt == m_actorById.end() ? nullptr : actorIt->second;
+    }
 
     template <class ActorType>
     void registerType(const std::string& name) // naming convention is camel case: <actor name>Factory 
@@ -33,8 +43,26 @@ public:
     void updateEntities(float dt, const AnimLibrary& anims);
 
 private:
+    void removeDead()
+    {
+        std::erase_if(m_gameObjects, [&](const std::unique_ptr<Actor>& a)
+        {
+            if (!a->self.pendingRemove) return false;
+            m_actorById.erase(a->self.id);
+            return true;
+        });
+    }
+
+public: // game functionality
+    EntityRayHit raycast(const Ray& ray, float maxT, int ignoreEntityId = -1) const;
+
+    void damage(int id, float amount) { if (Actor* a = findActor(id)) a->onDamage(amount); }
+
+private:
     std::vector<Sprite3D> m_sprites;
+
     std::vector<std::unique_ptr<Actor>> m_gameObjects;
+    std::unordered_map<int, Actor*> m_actorById; // doesn't own actors, just looks up actors
 
     std::unordered_map<std::string, ActorFactory> m_factories;
 

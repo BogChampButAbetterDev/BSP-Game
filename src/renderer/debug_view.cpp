@@ -14,6 +14,7 @@ namespace
             case HitType::WALL:    return rgb(255, 80, 80);
             case HitType::FLOOR:   return rgb(80, 255, 80);
             case HitType::CEILING: return rgb(80, 160, 255);
+            case HitType::ENTITY:  return rgb(255, 238, 0);
             case HitType::NONE:    return rgb(255, 255, 255);
             default:               return rgb(160, 160, 160);
         }

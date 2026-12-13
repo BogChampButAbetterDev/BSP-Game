@@ -25,11 +25,13 @@ inline constexpr float CROSSHAIR_ANCHOR_Y = HALF_HT  - ((CROSSHAIR_FRAME.h * CRO
 
 static constexpr float TRACE_MAX_DIST = 100.0f;
 
-Player::Player(Vector3 pos, SDL_Renderer* ren, DebugTraceBuffer& traceBuf)
+Player::Player(Vector3 pos, SDL_Renderer* ren, DebugTraceBuffer& traceBuf, EntityManager* eMan)
 {
     m_cam = std::make_unique<Camera>(pos);
     m_ren = ren;
     m_debugTraces = &traceBuf;
+
+    m_eMan = eMan;
 
     initAnims();
 }
@@ -49,10 +51,23 @@ void Player::snapToFloor()
 void Player::fireTrace()
 {
     if (!m_rayWorld) return;
-    Ray ray{ TRACE_MAX_DIST, m_cam->getLookDir(), m_cam->getPos() };
-    RayHit hit = m_rayWorld->castRay(ray);
+
+    Ray ray { TRACE_MAX_DIST, m_cam->getLookDir(), m_cam->getPos() };
+    RayHit best = m_rayWorld->castRay(ray);
+
+    float limit = best ? (best.point - ray.origin).length() : TRACE_MAX_DIST;
+
+    EntityRayHit entity = m_eMan->raycast(ray, limit);
+    if (entity.id >= 0)
+    {
+        m_eMan->damage(entity.id, 10.0f);
+
+        best.type = HitType::ENTITY;
+        best.point = ray.origin + ray.dir * entity.t;
+    }
+
     if (m_debugTraces)
-        m_debugTraces->add(makeTrace(ray, hit));
+        m_debugTraces->add(makeTrace(ray, best));
 }
 
 void Player::updateVertical(float delta)

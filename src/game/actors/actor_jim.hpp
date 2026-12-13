@@ -18,7 +18,6 @@ public:
         self.sprite.width  = 2.0f;
         self.sprite.play(idleId);
 
-        self.pos    = { 0, 0, 8 };
         self.radius = 0.8f;
         self.height = self.sprite.height;
         self.health = 50.0f;

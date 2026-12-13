@@ -34,7 +34,7 @@ void Game::run()
 
     m_map.tree = buildBSP(m_map.walls);
 
-    m_play = Player({0, 0, 0}, m_sdlren, m_debugTraces);
+    m_play = Player({0, 0, 0}, m_sdlren, m_debugTraces, &m_entities);
 
     m_world = CollisionWorld(&m_map.tree, &m_map.sectors);
     m_play.setWorld(&m_world);
