@@ -40,7 +40,7 @@ struct RayHit
     float distance = 0.0f;
     int sector = -1;
     int wall = -1;
-    explicit operator bool() const { return type != HitType::NONE && type != HitType::CEILING; }
+    explicit operator bool() const { return type != HitType::NONE; }
 };
 
 inline std::vector<std::vector<int>> buildSectorWalls(const std::vector<Wall>& walls, size_t sectorCount)

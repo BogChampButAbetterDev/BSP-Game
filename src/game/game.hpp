@@ -9,6 +9,7 @@
 #include "engine/core/collision.hpp"
 #include "engine/core/raycast.hpp"
 #include "engine/world/entity_manager.hpp"
+#include "engine/world/world.hpp"
 
 #include "actors/actor_jim.hpp"
 
@@ -55,6 +56,7 @@ private:
     MapLoader m_ml;
     Map m_map;
 
+    WorldContext m_worldCtx;
     CollisionWorld m_world;
     RayWorld m_rayWorld;
 

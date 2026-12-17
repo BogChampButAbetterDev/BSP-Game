@@ -3,6 +3,7 @@
 #include <vector>
 #include <functional>
 #include <memory>
+#include <concepts>
 
 #include "engine/core/sprite3D.hpp"
 #include "engine/core/raycast.hpp"
@@ -40,7 +41,14 @@ public: // engine level functionality
 
     Actor* spawn(const std::string& name, ResourceManager& res, Vector3 pos);
 
-    void updateEntities(float dt, const AnimLibrary& anims);
+    void updateEntities(float dt, const AnimLibrary& anims, WorldContext& world);
+
+    template <std::invocable<const Entity&> Visitor>
+    void forLivingEntities(Visitor&& visit)
+    {
+        for (const auto& actor : m_gameObjects)
+            if (actor->self.alive) visit(actor->self);
+    }
 
 private:
     void removeDead()

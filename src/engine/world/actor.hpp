@@ -1,5 +1,6 @@
 #pragma once
 #include "engine/resource/resource_manager.hpp"
+#include "world.hpp"
 #include "entity.hpp"
 
 class Actor
@@ -8,7 +9,7 @@ public:
     virtual void init(ResourceManager& res) = 0;
 
     // called by the entity manager 
-    virtual void update(float dt) = 0;
+    virtual void update(float dt, WorldContext& worldCtx) = 0;
 
     virtual void onDamage(float amount)
     {

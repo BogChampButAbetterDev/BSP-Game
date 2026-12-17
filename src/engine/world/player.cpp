@@ -1,4 +1,5 @@
 #include "player.hpp"
+#include "engine/world/entity_manager.hpp"
 
 static constexpr float GRAVITY              = 25.0f;
 static constexpr float STEP_UP_SPEED        = 15.0f;
@@ -78,7 +79,7 @@ void Player::updateVertical(float delta)
     if (!s) return;
 
     float fl = s->floorAt(posXZ), cl = s->ceilAt(posXZ);
-    float prev = m_feetY;
+    float prevFeetY = m_feetY;
     bool wasGrounded = m_grounded;
 
     m_velY -= GRAVITY * delta;
@@ -98,8 +99,8 @@ void Player::updateVertical(float delta)
 
     if (m_feetY < fl)
     {
-        if (prev >= fl - 0.01f) m_feetY = fl;
-        else m_feetY = std::min(fl, prev + STEP_UP_SPEED * delta);
+        if (prevFeetY >= fl - 0.01f) m_feetY = fl;
+        else m_feetY = std::min(fl, prevFeetY + STEP_UP_SPEED * delta);
         m_velY = 0.0f;
     }
 

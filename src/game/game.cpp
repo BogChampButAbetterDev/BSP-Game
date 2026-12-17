@@ -44,6 +44,12 @@ void Game::run()
     m_map.onLoad(m_play.getCam());
     m_play.snapToFloor();
 
+    m_worldCtx.map = &m_map;
+    m_worldCtx.collision = &m_world;
+    m_worldCtx.rays = &m_rayWorld;
+    m_worldCtx.entities = &m_entities;
+    m_worldCtx.player = &m_play;
+
     DirectionalLight light =
     {
         .dir = {0.8f, 0.3f, 0.5f}
@@ -54,6 +60,7 @@ void Game::run()
 
     m_entities.registerType<Jim>("jimFactory");
     m_entities.spawn("jimFactory", m_resource, {0, 0, 8});
+    m_entities.spawn("jimFactory", m_resource, {20, 0, 8});
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
@@ -88,7 +95,7 @@ void Game::run()
 
         pollEvents(); 
 
-        m_entities.updateEntities(delta, m_resource.getAnims());
+        m_entities.updateEntities(delta, m_resource.getAnims(), m_worldCtx);
         m_play.update(delta);
 
         if constexpr (IS_DEBUG) m_debugTraces.update(delta);

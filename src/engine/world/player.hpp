@@ -9,11 +9,11 @@
 #include "engine/core/raycast.hpp"
 #include "camera.hpp"
 
-#include "entity_manager.hpp"
-
 #include "engine/resource/animation.hpp"
 
 enum class AnimState { HAND_IDLE, SPELL_BASIC };
+
+class EntityManager;
 
 class Player
 {
@@ -32,12 +32,17 @@ public:
 
     void snapToFloor();
 
+    void takeDamage(float amount)
+    {
+        std::cout << "player took " << amount << " points of damage\n";
+    }
+
 private:
     SDL_Renderer* m_ren = nullptr;
-    std::unique_ptr<Camera> m_cam;
+    std::unique_ptr<Camera> m_cam = nullptr;
 
     const CollisionWorld* m_world = nullptr;
-    CollisionParams m_col;
+    CollisionParams m_col; // uses all default values and not explicity initialized
 
     const RayWorld* m_rayWorld = nullptr;
     DebugTraceBuffer* m_debugTraces = nullptr;

@@ -19,13 +19,13 @@ Actor *EntityManager::spawn(const std::string &name, ResourceManager &res, Vecto
     return actorRaw;
 }
 
-void EntityManager::updateEntities(float dt, const AnimLibrary &anims)
+void EntityManager::updateEntities(float dt, const AnimLibrary &anims, WorldContext& world)
 {
     m_sprites.clear();
 
     for (auto& actor : m_gameObjects)
     {
-        actor->update(dt);
+        actor->update(dt, world);
 
         Entity& currentEntity = actor->self;
         if (currentEntity.sprite.clipId >= 0)
