@@ -9,12 +9,13 @@ void FireProjectile::init(ResourceManager &res)
     self.sprite.height = 4.0f * 12.0f / 20.0f;
     self.sprite.width = 2.0f;
 
+    self.sprite.perPixelQuadSize = FIRE_PER_PIXEL_SIZE;
+
     self.sprite.play(m_activeId);
 }
 
 void FireProjectile::update(float dt, WorldContext &worldCtx)
 {
-    self.sprite.play(m_activeId);
 }
 
 void FireProjectile::initAnimFrames()

@@ -15,6 +15,8 @@ struct Sprite3D
     float height = 0.0f;
     float width = 0.0f;
 
+    float perPixelQuadSize = 0.0f; // width/height
+
     int clipId = -1;
     AnimPlayer anim;
 
@@ -39,18 +41,28 @@ inline void drawSprite(Framebuffer* buf, const Sprite3D& s, Vector3 c, const Res
     if (s.texId < 0 || s.texId >= res.spriteTexSize()) return;
     const Texture& tex = res.fetchSpriteTex(s.texId);
 
+    SDL_FRect r;
+    float worldW = s.width; float worldH = s.height;
+
     float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
     if (s.clipId >= 0)
     {
-        SDL_FRect r = s.anim.rect(res.getAnims().get(s.clipId));
+        
+        r = s.anim.rect(res.getAnims().get(s.clipId));
+        if (s.perPixelQuadSize > 0.0f && s.clipId >= 0)
+        {
+            worldW = r.w * s.perPixelQuadSize;
+            worldH = r.h * s.perPixelQuadSize;
+        }
+
         u0 = r.x / tex.width; u1 = (r.x + r.w) / tex.width;
         v0 = r.y / tex.height; v1 = (r.y + r.h) / tex.height;
     }
 
     Camera* cam = buf->activeCamera;
     Vector2 p = cam->projectCamSpace(c);
-    float halfW = 0.5f * s.width  * cam->getFocal() / c.z;
-    float h = s.height * cam->getFocal() / c.z;
+    float halfW = 0.5f * worldW  * cam->getFocal() / c.z;
+    float h = worldH * cam->getFocal() / c.z;
 
     fillDepthQuadTex(buf, (int)(p.x - halfW), (int)(p.y - h), (int)(p.x + halfW), (int)p.y, 1.0f / c.z, tex, shade, u0, v0, u1, v1);
 }

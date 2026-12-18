@@ -11,6 +11,8 @@ void Jim::init(ResourceManager &res)
 
     self.sprite.height = 4.0f * 24.0f / 32.0f;
     self.sprite.width = 2.0f;
+    self.sprite.perPixelQuadSize = JIM_PER_PIXEL_SIZE;
+
     self.sprite.play(m_idleId);
 
     self.radius = 0.8f;

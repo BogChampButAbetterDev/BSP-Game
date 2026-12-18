@@ -3,6 +3,8 @@
 #include "engine/resource/anim_clip.hpp"
 #include "engine/world/actor.hpp"
 
+constexpr float FIRE_PER_PIXEL_SIZE = 0.1f;
+
 class FireProjectile : public Actor
 {
 public:

@@ -3,6 +3,8 @@
 #include "engine/world/actor.hpp"
 #include "engine/core/collision.hpp"
 
+constexpr float JIM_PER_PIXEL_SIZE = 3.0f / 32.0f;
+
 constexpr float SIGHT_RANGE = 100.0f;
 constexpr float ATTACK_RANGE = 10.0f;
 constexpr float EYE_HEIGHT_FRACTION = 0.8f; // 80% up
