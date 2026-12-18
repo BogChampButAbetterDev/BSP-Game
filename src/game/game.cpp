@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "actors/actor_fire_projectile.hpp"
 
 bool Game::init()
 {
@@ -58,9 +59,12 @@ void Game::run()
 
     m_ren.getBuf()->setActiveCamera(&m_play.getCam());
 
-    m_entities.registerType<Jim>("jimFactory");
-    m_entities.spawn("jimFactory", m_resource, {0, 0, 8});
-    m_entities.spawn("jimFactory", m_resource, {20, 0, 8});
+    // m_entities.registerType<Jim>("jimFactory");
+    // m_entities.spawn("jimFactory", m_resource, {0, 0, 8});
+    // m_entities.spawn("jimFactory", m_resource, {20, 0, 8});
+
+    m_entities.registerType<FireProjectile>("projectileFactory");
+    m_entities.spawn("projectileFactory", m_resource, {0, 5, 8});
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
