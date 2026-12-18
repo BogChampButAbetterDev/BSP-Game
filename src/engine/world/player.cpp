@@ -2,6 +2,7 @@
 #include "engine/resource/resource_manager.hpp"
 #include "engine/world/entity_manager.hpp"
 #include "globals/factory_names.hpp"
+#include "game/actors/actor_fire_projectile.hpp"
 
 static constexpr float GRAVITY              = 25.0f;
 static constexpr float STEP_UP_SPEED        = 15.0f;
@@ -178,7 +179,11 @@ void Player::update(float delta)
 
             Vector3 spawnDir = m_cam->getLookDir();
             Vector3 spawnPos = m_cam->getPos() + spawnDir * PROJECTILE_EYE_DIST;
-            m_eMan->spawn(FIRE_PROJECTILE_FACTORY, *m_res, spawnPos);
+            if (auto* proj = dynamic_cast<FireProjectile*>(m_eMan->spawn(FIRE_PROJECTILE_FACTORY, *m_res, spawnPos)))
+            {
+                proj->velocity = spawnDir * FIRE_SPEED;
+                proj->ownerId = -1; // player is not classified as an actor
+            }
         }
     }
 

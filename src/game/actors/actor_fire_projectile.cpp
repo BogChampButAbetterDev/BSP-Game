@@ -1,11 +1,12 @@
 #include "actor_fire_projectile.hpp"
-#include "engine/world/player.hpp"
 #include "engine/world/entity_manager.hpp"
+#include "engine/core/raycast.hpp"
 
 void FireProjectile::init(ResourceManager &res)
 {
     m_res = &res;
     self.sprite.texId = m_res->loadSpriteTexture("assets/SpellVFX/Fires/Jumping_Small_Fireball_14x45.png");
+    m_explosionTexId = m_res->loadSpriteTexture("assets/SpellVFX/ExplosionsAndDarts/SPRITESHEET_Files/FireBurst_64x64.png");
     initAnimFrames();
 
     self.sprite.height = 4.0f * 12.0f / 20.0f;
@@ -22,20 +23,56 @@ void FireProjectile::init(ResourceManager &res)
 void FireProjectile::update(float dt, WorldContext &worldCtx)
 {
     lifetime -= dt;
-    if (lifetime <= 0.0f) 
+    if (lifetime <= 0.0f)
     {
+        self.sprite.texId = m_explosionTexId;
+        self.sprite.play(m_explodeId);
         self.pendingRemove = true;
+        return;
+    }
+
+    if (self.sprite.clipId == m_explodeId)
+    {
+        if (self.sprite.anim.finished(m_res->getAnims().get(m_explodeId)))
+            self.pendingRemove = true;
         return;
     }
 
     physicsUpdate(dt, worldCtx);
 
     m_damageTimer -= dt;
-    if (m_damageTimer >= 0.0f) return;
+    if (m_damageTimer >= 0.0f)
+        return;
     m_damageTimer = damageRateTime;
+}
 
-    worldCtx.entities->forLivingEntities([&](const Entity& other)
+void FireProjectile::physicsUpdate(float dt, WorldContext &ctx)
+{
+    Vector3 direction = velocity.normalized();
+    Vector3 step = velocity * dt;
+    float stepLen = step.length();
+
+    Ray ray = {stepLen, direction, self.pos};
+    RayHit hit = ctx.rays->castRay(ray);
+
+    if (hit)
     {
+        self.pos = hit.point;
+
+        if (hit.type == HitType::WALL)
+            self.pos -= direction * EXPLOSION_WALL_OFFSET;
+
+        explode(ctx);
+        return;
+    }
+
+    self.pos += step;
+}
+
+void FireProjectile::explode(WorldContext &ctx)
+{
+    ctx.entities->forLivingEntities([&](const Entity &other)
+                                    {
         if (other.id == ownerId || other.id == self.id) return;
 
         float distanceX = other.pos.x - self.pos.x;
@@ -43,34 +80,64 @@ void FireProjectile::update(float dt, WorldContext &worldCtx)
         float reach = damageRadius + other.radius;
         if (distanceX * distanceX + distanceZ * distanceZ > reach * reach) return;
 
-        worldCtx.entities->damage(other.id, FIRE_DAMAGE_AMOUNT);
-    });
-}
+        ctx.entities->damage(other.id, FIRE_DAMAGE_AMOUNT); });
 
-void FireProjectile::physicsUpdate(float dt, WorldContext &ctx)
-{
-    Camera cam = ctx.player->getCam();
-    direction.x = cam.getCosYaw() * cam.getCosPitch();
-    direction.y = cam.getSinPitch();
-    direction.z = cam.getSinYaw() * cam.getCosPitch();
-
-    self.pos.x += direction.x * FIRE_SPEED * dt;
-    self.pos.y += direction.y * FIRE_SPEED * dt;
-    self.pos.z += direction.z * FIRE_SPEED * dt;
+    self.sprite.texId = m_explosionTexId;
+    self.sprite.play(m_explodeId);
 }
 
 void FireProjectile::initAnimFrames()
 {
-    m_active.frameTime = 0.04f;
-    m_active.addFrame({ 1, 204, 12, 20 });
-    m_active.addFrame({ 15, 204, 12, 20 });
-    m_active.addFrame({ 29, 204, 12, 20 });
-    m_active.addFrame({ 43, 203, 12, 21 });
-    m_active.addFrame({ 57, 201, 12, 23 });
-    m_active.addFrame({ 71, 199, 12, 26 });
-    m_active.addFrame({ 84, 198, 13, 27 });
-    m_active.addFrame({ 98, 195, 14, 30 });
-    m_active.addFrame({ 111, 194, 14, 30 });
-    m_active.addFrame({ 126, 192, 13, 33 });
-    m_activeId = m_res->addClip(m_active);
+    if (s_activeId < 0)
+    {
+        m_active.frameTime = 0.04f;
+        m_active.loops = false;
+        m_active.addFrame({1, 204, 12, 20});
+        m_active.addFrame({15, 204, 12, 20});
+        m_active.addFrame({29, 204, 12, 20});
+        m_active.addFrame({43, 203, 12, 21});
+        m_active.addFrame({57, 201, 12, 23});
+        m_active.addFrame({71, 199, 12, 26});
+        m_active.addFrame({84, 198, 13, 27});
+        m_active.addFrame({98, 195, 14, 30});
+        m_active.addFrame({111, 194, 14, 30});
+        m_active.addFrame({126, 192, 13, 33});
+        s_activeId = m_res->addClip(m_active);
+
+        m_explode.frameTime = 0.01f;
+        m_explode.loops = false;
+        m_explode.addFrame({20, 43, 22, 20});
+        m_explode.addFrame({84, 40, 23, 22});
+        m_explode.addFrame({148, 38, 22, 22});
+        m_explode.addFrame({212, 36, 22, 22});
+        m_explode.addFrame({276, 36, 24, 21});
+        m_explode.addFrame({339, 34, 25, 22});
+        m_explode.addFrame({403, 32, 25, 22});
+        m_explode.addFrame({467, 31, 25, 22});
+        m_explode.addFrame({532, 28, 25, 24});
+        m_explode.addFrame({595, 27, 26, 23});
+        m_explode.addFrame({659, 25, 26, 24});
+        m_explode.addFrame({723, 24, 26, 24});
+        m_explode.addFrame({786, 22, 28, 25});
+        m_explode.addFrame({850, 20, 27, 24});
+        m_explode.addFrame({915, 19, 27, 25});
+        m_explode.addFrame({978, 17, 28, 26});
+        m_explode.addFrame({1042, 16, 29, 26});
+        m_explode.addFrame({1106, 13, 29, 28});
+        m_explode.addFrame({1169, 13, 30, 26});
+        m_explode.addFrame({1233, 11, 30, 27});
+        m_explode.addFrame({1297, 10, 30, 27});
+        m_explode.addFrame({1361, 8, 31, 28});
+        m_explode.addFrame({1425, 6, 31, 29});
+        m_explode.addFrame({1489, 5, 31, 29});
+        m_explode.addFrame({1553, 4, 31, 29});
+        m_explode.addFrame({1615, 2, 33, 30});
+        m_explode.addFrame({1681, 1, 32, 30});
+        m_explode.addFrame({1744, 3, 33, 24});
+        m_explode.addFrame({1809, 4, 28, 23});
+        s_explodeId = m_res->addClip(m_explode);
+    }
+
+    m_activeId = s_activeId;
+    m_explodeId = s_explodeId;
 }

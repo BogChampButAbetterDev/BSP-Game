@@ -4,10 +4,18 @@
 #include "engine/world/actor.hpp"
 #include "engine/math/vectors.hpp"
 
+#include "engine/core/collision.hpp"
+
 constexpr float FIRE_PER_PIXEL_SIZE = 0.1f;
 
 constexpr float FIRE_SPEED = 25.0f; 
 constexpr float FIRE_DAMAGE_AMOUNT = 10.0f;
+
+constexpr float EXPLOSION_WALL_OFFSET = 0.5f; // if an explosion happens in a wall, move away from it a bit so the animation is visible
+
+// make the animations the same for all instances of this class
+static inline int s_activeId = -1;
+static inline int s_explodeId = -1;
 
 class FireProjectile : public Actor
 {
@@ -15,12 +23,12 @@ public:
     void init(ResourceManager& res) override;
     void update(float dt, WorldContext& worldCtx) override;
 
-    void physicsUpdate(float dt, WorldContext& ctx);
-
     int ownerId = -1;
-    float damageRadius = 5.0f;
+    float damageRadius = 7.0f;
     float damageRateTime = 0.5f;
     float lifetime = 5.0f;
+
+    Vector3 velocity;
 
 private:
     float m_damageTimer = 0.0f;
@@ -29,8 +37,15 @@ private:
 
     void initAnimFrames();
 
-    AnimationClip m_active;
-    int m_activeId = 0;
+    int m_explosionTexId = -1;
 
-    Vector3 direction;
+    AnimationClip m_active;
+    AnimationClip m_explode;
+
+    int m_activeId = 0;
+    int m_explodeId = 0;
+
+    void physicsUpdate(float dt, WorldContext& ctx);
+
+    void explode(WorldContext& ctx);
 };

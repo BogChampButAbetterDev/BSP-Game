@@ -74,6 +74,7 @@ obj/%.o: src/%.cpp
 # --- Release Build (Packaged for Friends) ---
 release: $(RELEASE_TARGET)
 	cp -r assets $(RELEASE_DIR)/ 2>/dev/null || true
+	cp -r maps $(RELEASE_DIR)/ 2>/dev/null || true
 	ldd $(RELEASE_TARGET) | grep '/ucrt64/bin/' | awk '{print $$3}' | xargs -I {} cp {} $(RELEASE_DIR)/
 
 $(RELEASE_TARGET): $(RELEASE_OBJ) $(RES_OBJ)
@@ -87,6 +88,7 @@ obj_release/%.o: src/%.cpp
 # --- Demo Build (Uses #ifdef DEMO_BUILD in C++) ---
 demo: $(DEMO_TARGET)
 	cp -r assets $(DEMO_DIR)/ 2>/dev/null || true
+	cp -r maps $(DEMO_DIR)/ 2>/dev/null || true
 	ldd $(DEMO_TARGET) | grep '/ucrt64/bin/' | awk '{print $$3}' | xargs -I {} cp {} $(DEMO_DIR)/
 
 $(DEMO_TARGET): $(DEMO_OBJ) $(RES_OBJ)
