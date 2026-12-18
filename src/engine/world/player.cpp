@@ -1,5 +1,7 @@
 #include "player.hpp"
+#include "engine/resource/resource_manager.hpp"
 #include "engine/world/entity_manager.hpp"
+#include "globals/factory_names.hpp"
 
 static constexpr float GRAVITY              = 25.0f;
 static constexpr float STEP_UP_SPEED        = 15.0f;
@@ -26,12 +28,13 @@ inline constexpr float CROSSHAIR_ANCHOR_Y = HALF_HT  - ((CROSSHAIR_FRAME.h * CRO
 
 static constexpr float TRACE_MAX_DIST = 100.0f;
 
-Player::Player(Vector3 pos, SDL_Renderer* ren, DebugTraceBuffer& traceBuf, EntityManager* eMan)
+Player::Player(Vector3 pos, SDL_Renderer* ren, DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res)
 {
     m_cam = std::make_unique<Camera>(pos);
     m_ren = ren;
     m_debugTraces = &traceBuf;
 
+    m_res = res;
     m_eMan = eMan;
 
     initAnims();
@@ -61,7 +64,7 @@ void Player::fireTrace()
     EntityRayHit entity = m_eMan->raycast(ray, limit);
     if (entity.id >= 0)
     {
-        m_eMan->damage(entity.id, 10.0f);
+        //m_eMan->damage(entity.id, 10.0f);
 
         best.type = HitType::ENTITY;
         best.point = ray.origin + ray.dir * entity.t;
@@ -172,6 +175,10 @@ void Player::update(float delta)
             m_stat = AnimState::SPELL_BASIC;
             spellBasic.reset();
             fireTrace();
+
+            Vector3 spawnDir = m_cam->getLookDir();
+            Vector3 spawnPos = m_cam->getPos() + spawnDir * PROJECTILE_EYE_DIST;
+            m_eMan->spawn(FIRE_PROJECTILE_FACTORY, *m_res, spawnPos);
         }
     }
 

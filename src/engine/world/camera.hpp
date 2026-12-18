@@ -33,11 +33,11 @@ public:
     float getNear() const { return m_near; }
     float getYaw() const { return m_yaw; }
 
-    float getCosYaw() const { return std::cos(deg2rad(m_yaw)); }
-    float getSinYaw() const { return std::sin(deg2rad(m_yaw)); }
+    float getCosYaw() const { return std::cos(deg2rad(m_yaw)); } // radians
+    float getSinYaw() const { return std::sin(deg2rad(m_yaw)); } // radians
 
-    float getCosPitch() const { return std::cos(deg2rad(m_pitch)); }
-    float getSinPitch() const { return std::sin(deg2rad(m_pitch)); }
+    float getCosPitch() const { return std::cos(deg2rad(m_pitch)); } // radians
+    float getSinPitch() const { return std::sin(deg2rad(m_pitch)); } // radians
 
     Vector3 getLookDir() const { return camToWorldDir({0, 0, 1}); }
 

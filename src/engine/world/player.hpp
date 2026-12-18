@@ -14,12 +14,13 @@
 enum class AnimState { HAND_IDLE, SPELL_BASIC };
 
 class EntityManager;
+class ResourceManager;
 
 class Player
 {
 public:
     Player() {}
-    Player(Vector3 pos, SDL_Renderer* SDLRen, DebugTraceBuffer& traceBuf, EntityManager* eMan);
+    Player(Vector3 pos, SDL_Renderer* SDLRen, DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res);
 
     Camera& getCam() const { return *m_cam; }
 
@@ -66,5 +67,6 @@ private:
     Animation spellBasic;
     Animation crosshair;
 
-    EntityManager* m_eMan;
+    ResourceManager* m_res = nullptr;
+    EntityManager* m_eMan = nullptr;
 };

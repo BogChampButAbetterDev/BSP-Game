@@ -1,5 +1,6 @@
 #include "game.hpp"
 #include "actors/actor_fire_projectile.hpp"
+#include "globals/factory_names.hpp"
 
 bool Game::init()
 {
@@ -35,7 +36,7 @@ void Game::run()
 
     m_map.tree = buildBSP(m_map.walls);
 
-    m_play = Player({0, 0, 0}, m_sdlren, m_debugTraces, &m_entities);
+    m_play = Player({0, 0, 0}, m_sdlren, m_debugTraces, &m_entities, &m_resource);
 
     m_world = CollisionWorld(&m_map.tree, &m_map.sectors);
     m_play.setWorld(&m_world);
@@ -59,12 +60,12 @@ void Game::run()
 
     m_ren.getBuf()->setActiveCamera(&m_play.getCam());
 
-    m_entities.registerType<Jim>("jimFactory");
-    m_entities.spawn("jimFactory", m_resource, {0, 0, 8});
-    m_entities.spawn("jimFactory", m_resource, {20, 0, 8});
+    m_entities.registerType<Jim>(JIM_FACTORY);
+    m_entities.spawn(JIM_FACTORY, m_resource, {0, 0, 8});
+    m_entities.spawn(JIM_FACTORY, m_resource, {20, 0, 8});
 
-    m_entities.registerType<FireProjectile>("projectileFactory");
-    m_entities.spawn("projectileFactory", m_resource, {0, 5, 8});
+    m_entities.registerType<FireProjectile>(FIRE_PROJECTILE_FACTORY);
+    m_entities.spawn(FIRE_PROJECTILE_FACTORY, m_resource, {0, 5, 8});
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 

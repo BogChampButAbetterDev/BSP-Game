@@ -15,6 +15,8 @@ inline constexpr float DEBUG_TRACE_LIFETIME = 2.0f;
 
 inline constexpr int MAX_STEPS = 256;
 
+constexpr float PROJECTILE_EYE_DIST = 1.0f;
+
 enum class HitType
 {
     NONE,
