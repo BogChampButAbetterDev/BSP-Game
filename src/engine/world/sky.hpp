@@ -5,6 +5,7 @@
 #include "engine/resource/texture.hpp"
 #include "engine/math/vectors.hpp"
 #include "globals/globals.hpp"
+#include "globals/math_utils.hpp"
 
 struct SkyBox
 {
@@ -23,8 +24,8 @@ struct SkyBox
         if (usePano)
         {
             Vector3 n = d.normalized();
-            float u = std::atan2(n.x, n.z) / (2.0f * 3.14159265f) + 0.5f;
-            float v = 0.5f - std::asin(std::clamp(n.y, -1.0f, 1.0f)) / 3.14159265f;
+            float u = std::atan2(n.x, n.z) / (2.0f * PI) + 0.5f;
+            float v = 0.5f - std::asin(std::clamp(n.y, -1.0f, 1.0f)) / PI;
             return pano.sample(u, v);
         }
 

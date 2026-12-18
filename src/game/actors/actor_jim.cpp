@@ -1,4 +1,6 @@
 #include "actor_jim.hpp"
+#include "engine/world/player.hpp"
+#include "engine/core/AiFunctions.hpp"
 
 void Jim::init(ResourceManager &res)
 {

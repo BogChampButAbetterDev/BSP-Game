@@ -1,9 +1,7 @@
 #pragma once
 #include <memory>
 #include "engine/world/actor.hpp"
-#include "engine/world/player.hpp"
-
-#include "engine/core/AiFunctions.hpp"
+#include "engine/core/collision.hpp"
 
 constexpr float SIGHT_RANGE = 100.0f;
 constexpr float ATTACK_RANGE = 10.0f;
