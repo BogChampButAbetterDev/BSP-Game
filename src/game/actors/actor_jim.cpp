@@ -1,6 +1,7 @@
 #include "actor_jim.hpp"
 #include "engine/world/player.hpp"
 #include "engine/core/AiFunctions.hpp"
+#include "globals/color.hpp"
 
 void Jim::init(ResourceManager &res)
 {
@@ -51,9 +52,23 @@ void Jim::update(float dt, WorldContext &worldCtx)
     }
     else setAiState(JimAiState::IDLE);
 
-    if (m_state == JimAiState::ATTACK) m_attackTimer++;
+    if (m_state == JimAiState::ATTACK) m_attackTimer += dt;
+
+    if (m_takeDamageTimer > 0.0f) m_takeDamageTimer -= dt;
+    if (m_takeDamageTimer <= 0.0f)
+    {
+        self.sprite.renderTint = argb(0xFF, 0xFF, 0xFF, 0xFF);
+        m_takeDamageTimer = 0.0f;
+    }
 
     runAiState(worldCtx, dt);
+}
+
+void Jim::onDamage()
+{
+    if (m_takeDamageTimer > 0.0f) return;
+    self.sprite.renderTint = argb(0xFF, 0xFF, 0x00, 0x00);
+    m_takeDamageTimer = m_damageTime;
 }
 
 void Jim::tryAttack(WorldContext &wrl)

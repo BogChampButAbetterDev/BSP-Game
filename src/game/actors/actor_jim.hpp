@@ -29,6 +29,8 @@ public:
 
     void update(float dt, WorldContext& worldCtx) override;
 
+    void onDamage() override;
+
 private:
     ResourceManager* m_res = nullptr;
 
@@ -40,6 +42,9 @@ private:
 
     JimAiState m_state = JimAiState::IDLE;
     float m_attackTimer = 0.0f;
+
+    float m_damageTime = 0.5f; // how long to flash red for
+    float m_takeDamageTimer = 0.0f;
 
     CollisionParams m_col;
 

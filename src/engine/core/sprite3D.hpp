@@ -20,6 +20,8 @@ struct Sprite3D
     int clipId = -1;
     AnimPlayer anim;
 
+    uint32_t renderTint = 0xFFFFFFFF;
+
     void play(int id)
     {
         if (id == clipId) return;
@@ -64,7 +66,7 @@ inline void drawSprite(Framebuffer* buf, const Sprite3D& s, Vector3 c, const Res
     float halfW = 0.5f * worldW  * cam->getFocal() / c.z;
     float h = worldH * cam->getFocal() / c.z;
 
-    fillDepthQuadTex(buf, (int)(p.x - halfW), (int)(p.y - h), (int)(p.x + halfW), (int)p.y, 1.0f / c.z, tex, shade, u0, v0, u1, v1);
+    fillDepthQuadTex(buf, (int)(p.x - halfW), (int)(p.y - h), (int)(p.x + halfW), (int)p.y, 1.0f / c.z, tex, shade, u0, v0, u1, v1, s.renderTint);
 }
 
 inline void renderSprites(Framebuffer* buf, const ResourceManager& res, const std::vector<Sprite3D> &sprites, const Map& map)

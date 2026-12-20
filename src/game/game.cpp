@@ -60,7 +60,7 @@ void Game::run()
 
     m_ren.getBuf()->setActiveCamera(&m_play.getCam());
 
-    m_entities.registerType<Jim>(JIM_FACTORY);
+    m_entities.registerType<Jim>(JIM_FACTORY); 
     m_entities.spawn(JIM_FACTORY, m_resource, {0, 0, 8});
     m_entities.spawn(JIM_FACTORY, m_resource, {20, 0, 8});
 

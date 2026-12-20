@@ -64,7 +64,7 @@ private:
 public: // game functionality
     EntityRayHit raycast(const Ray& ray, float maxT, int ignoreEntityId = -1) const;
 
-    void damage(int id, float amount) { if (Actor* a = findActor(id)) a->onDamage(amount); }
+    void damage(int id, float amount) { if (Actor* a = findActor(id)) a->takeDamage(amount); }
 
 private:
     std::vector<Sprite3D> m_sprites;

@@ -401,7 +401,7 @@ inline void fillDepthQuad(Framebuffer* buf, int x0, int y0, int x1, int y1, floa
     }
 }
 
-inline void fillDepthQuadTex(Framebuffer* buf, int x0, int y0, int x1, int y1, float invZ, const Texture& tex, float shade, float u0, float v0, float u1, float v1)
+inline void fillDepthQuadTex(Framebuffer* buf, int x0, int y0, int x1, int y1, float invZ, const Texture& tex, float shade, float u0, float v0, float u1, float v1, uint32_t tint = 0xFFFFFFFF)
 {
     float w = float(x1 - x0), h = float(y1 - y0);
     if (w <= 0.0f || h <= 0.0f) return;
@@ -423,6 +423,7 @@ inline void fillDepthQuadTex(Framebuffer* buf, int x0, int y0, int x1, int y1, f
 
             float u = u0 + (x + 0.5f - ox) / w * (u1 - u0);
             uint32_t color = tex.sample(u, v);
+            color = modulateColor(color, tint);
             if ((color >> 24) == 0) continue;
             buf->pixels[i] = scaleColorFixed(color, shade256);
         }

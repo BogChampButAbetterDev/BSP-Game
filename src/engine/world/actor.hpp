@@ -11,7 +11,7 @@ public:
     // called by the entity manager 
     virtual void update(float dt, WorldContext& worldCtx) = 0;
 
-    virtual void onDamage(float amount)
+    virtual void takeDamage(float amount)
     {
         if (self.health <= 0.0f) 
         {
@@ -20,7 +20,11 @@ public:
         }
         
         self.health -= amount;
+
+        this->onDamage();
     }
+
+    virtual void onDamage() {};
 
     virtual void onTouch(Actor& other) {}
 

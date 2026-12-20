@@ -24,7 +24,7 @@ public:
     void update(float dt, WorldContext& worldCtx) override;
 
     int ownerId = -1;
-    float damageRadius = 7.0f;
+    float damageRadius = 5.0f;
     float damageRateTime = 0.5f;
     float lifetime = 5.0f;
 

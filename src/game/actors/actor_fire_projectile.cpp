@@ -71,16 +71,24 @@ void FireProjectile::physicsUpdate(float dt, WorldContext &ctx)
 
 void FireProjectile::explode(WorldContext &ctx)
 {
+    const float centerY = self.pos.y + self.sprite.height * 0.5;
+
     ctx.entities->forLivingEntities([&](const Entity &other)
-                                    {
+    {
         if (other.id == ownerId || other.id == self.id) return;
+
+        float distanceY = 0.0f;
+        if (centerY < other.pos.y) distanceY = other.pos.y - centerY;
+        else if (centerY > other.pos.y + other.height) distanceY = centerY - (other.pos.y + other.height);
 
         float distanceX = other.pos.x - self.pos.x;
         float distanceZ = other.pos.z - self.pos.z;
         float reach = damageRadius + other.radius;
-        if (distanceX * distanceX + distanceZ * distanceZ > reach * reach) return;
 
-        ctx.entities->damage(other.id, FIRE_DAMAGE_AMOUNT); });
+        if (distanceX * distanceX + distanceY * distanceY + distanceZ * distanceZ > reach * reach) return;
+
+        ctx.entities->damage(other.id, FIRE_DAMAGE_AMOUNT); 
+    });
 
     self.sprite.texId = m_explosionTexId;
     self.sprite.play(m_explodeId);
