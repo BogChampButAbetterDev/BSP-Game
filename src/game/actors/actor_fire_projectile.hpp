@@ -48,4 +48,5 @@ private:
     void physicsUpdate(float dt, WorldContext& ctx);
 
     void explode(WorldContext& ctx);
+    bool touchingEntity(WorldContext& ctx, const Vector3& pos);
 };

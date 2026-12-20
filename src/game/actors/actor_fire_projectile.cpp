@@ -66,24 +66,42 @@ void FireProjectile::physicsUpdate(float dt, WorldContext &ctx)
         return;
     }
 
+    Vector3 next = self.pos + step;
+    if (touchingEntity(ctx, next))
+    {
+        self.pos = next;
+        explode(ctx);
+        return;
+    }
+
     self.pos += step;
 }
 
 void FireProjectile::explode(WorldContext &ctx)
 {
-    const float centerY = self.pos.y + self.sprite.height * 0.5;
+    printf("explode at %.2f %.2f %.2f\n", self.pos.x, self.pos.y, self.pos.z);
+
+    const SDL_FRect currentFrame = self.sprite.anim.rect(m_res->getAnims().get(self.sprite.clipId));
+    const float projHeight = currentFrame.h * self.sprite.perPixelQuadSize;
+    
+    const float projBottom = self.pos.y;
+    const float projTop = self.pos.y + projHeight;
 
     ctx.entities->forLivingEntities([&](const Entity &other)
     {
         if (other.id == ownerId || other.id == self.id) return;
 
-        float distanceY = 0.0f;
-        if (centerY < other.pos.y) distanceY = other.pos.y - centerY;
-        else if (centerY > other.pos.y + other.height) distanceY = centerY - (other.pos.y + other.height);
+        const float otherBottom = other.pos.y;
+        const float otherTop = other.pos.y + other.height;
+
+        // get the gap between the two vertical spans
+        float distanceY = std::max(0.0f, std::max(otherBottom - projTop, projBottom - otherTop));
 
         float distanceX = other.pos.x - self.pos.x;
         float distanceZ = other.pos.z - self.pos.z;
         float reach = damageRadius + other.radius;
+
+        std::cout << "reach: " << reach << " dx: " << distanceX << " dy: " << distanceY << " dz: " << distanceZ << "\n"; 
 
         if (distanceX * distanceX + distanceY * distanceY + distanceZ * distanceZ > reach * reach) return;
 
@@ -92,6 +110,31 @@ void FireProjectile::explode(WorldContext &ctx)
 
     self.sprite.texId = m_explosionTexId;
     self.sprite.play(m_explodeId);
+}
+
+bool FireProjectile::touchingEntity(WorldContext &ctx, const Vector3 &pos)
+{
+    const SDL_FRect frame = self.sprite.anim.rect(m_res->getAnims().get(self.sprite.clipId));
+    const float projBottom = pos.y;
+    const float projTop = pos.y + frame.h * self.sprite.perPixelQuadSize;
+    const float projRadius = 0.5f; // check closer radius for aplplying damage on direct hit
+
+    bool touching = false;
+    ctx.entities->forLivingEntities([&](const Entity &other)
+    {
+        if (touching) return;
+        if (other.id == ownerId || other.id == self.id) return;
+
+        float dx = other.pos.x - pos.x;
+        float dz = other.pos.z - pos.z;
+        float r = other.radius + projRadius;
+        if (dx * dx + dz * dz > r * r) return;
+
+        if (projTop < other.pos.y || projBottom > other.pos.y + other.height) return;
+        touching = true;
+    });
+
+    return touching;
 }
 
 void FireProjectile::initAnimFrames()
