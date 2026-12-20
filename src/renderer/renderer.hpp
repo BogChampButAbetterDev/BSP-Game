@@ -22,13 +22,13 @@ public:
     explicit Renderer(SDL_Renderer* ren) : m_ren(ren) { m_buf.create(ren); }
 
     void setLight(const DirectionalLight& l) { m_light = l; m_light.dir = m_light.dir.normalized(); }
-    Framebuffer* getBuf() { return &m_buf; }
+    Framebuffer& getBuf() { return m_buf; }
 
     void begin() { m_buf.clear(rgb(0, 0, 0)); }
-    void renderScene(const Map& map, const ResourceManager& res, const std::vector<Sprite3D>& sprites , std::span<const DebugTrace> traces = {})
+    void renderWorld(const Map& map, const ResourceManager& res);
+    void renderAllSprites(const Map& map, const ResourceManager& res, const std::vector<Sprite3D>& sprites);
+    void renderTraces(std::span<const DebugTrace> traces = {})
     {
-        m_world.render(m_buf, map, res, m_light);
-        renderSprites(&m_buf, res, sprites, map);
         if constexpr (IS_DEBUG) DebugRenderer::traces(m_buf, traces);
     }
     void end() { m_buf.present(m_ren); }

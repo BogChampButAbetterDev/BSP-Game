@@ -6,6 +6,7 @@
 #include "engine/math/geometry.hpp"
 #include "engine/bsp/bsp.hpp"
 #include "camera.hpp"
+#include "engine/core/wall_decal.hpp"
 
 struct EntitySpawn
 {
@@ -22,6 +23,7 @@ struct Map
     std::vector<Sector> sectors;
 
     std::vector<EntitySpawn> entities;
+    std::vector<Decal> decals;
 
     std::unordered_map<int, int> sectorSlotById;
 

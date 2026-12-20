@@ -1,6 +1,8 @@
 #include "game.hpp"
 #include "actors/actor_fire_projectile.hpp"
 #include "globals/factory_names.hpp"
+#include "renderer/decal_renderer.hpp"
+#include "engine/core/wall_decal.hpp"
 
 bool Game::init()
 {
@@ -45,7 +47,7 @@ void Game::run()
 
     m_map.onLoad(m_play.getCam());
     m_play.snapToFloor();
-
+ 
     m_worldCtx.map = &m_map;
     m_worldCtx.collision = &m_world;
     m_worldCtx.rays = &m_rayWorld;
@@ -58,7 +60,7 @@ void Game::run()
     };
     m_ren.setLight(light);
 
-    m_ren.getBuf()->setActiveCamera(&m_play.getCam());
+    m_ren.getBuf().setActiveCamera(&m_play.getCam());
 
     m_entities.registerType<Jim>(JIM_FACTORY);
     m_entities.registerType<FireProjectile>(FIRE_PROJECTILE_FACTORY);
@@ -68,6 +70,10 @@ void Game::run()
         if (!m_entities.spawn(e.name, m_resource, e.pos))
             std::cerr << "Unknown entity type in map: " << e.name << "\n";
     }
+
+    LOG(m_map.decals.size());
+    for (Decal& d : m_map.decals)
+        d.texId = m_resource.loadSpriteTexture(d.texPath);
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
@@ -109,18 +115,27 @@ void Game::run()
 
         SDL_SetRenderDrawColor(m_sdlren, 0, 0, 0, 255);
         SDL_RenderClear(m_sdlren);
+
         m_ren.begin();
 
         if constexpr (IS_DEBUG)
         {
-            m_ren.renderScene(m_map, m_resource, m_entities.getAllSprites(), m_debugTraces.traces());
+            m_ren.renderWorld(m_map, m_resource);
+            m_ren.renderTraces(m_debugTraces.traces());
+            DecalRenderer::render(m_ren.getBuf(), m_map.decals, m_map, m_resource, light);
+            m_ren.renderAllSprites(m_map, m_resource, m_entities.getAllSprites());
         }
         else
-            m_ren.renderScene(m_map, m_resource, m_entities.getAllSprites());
+        {
+            m_ren.renderWorld(m_map, m_resource);
+            DecalRenderer::render(m_ren.getBuf(), m_map.decals, m_map, m_resource, light);
+            m_ren.renderAllSprites(m_map, m_resource, m_entities.getAllSprites());
+        }
 
         m_ren.end();
 
         m_play.render();
+
         SDL_RenderPresent(m_sdlren);
     }
 }

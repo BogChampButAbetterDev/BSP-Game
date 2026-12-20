@@ -11,6 +11,7 @@
 #include "engine/resource/texture.hpp"
 
 constexpr int MAX_CLIP_VERTS = 8;
+constexpr float DECAL_DEPTH_TOLERANCE = 1e-3f; 
 
 static inline bool clipLineToScreen(Vector2& a, Vector2& b)
 {
@@ -214,16 +215,38 @@ inline int clipVertPlane(const ClipVertex *in, int n, D dist, ClipVertex *out)
     return count;
 }
 
-inline int clipProjectQuad(Camera* cam, const Wall& w, float bS, float bE, float tS, float tE, ScreenVertex* out)
-{
-    ClipVertex corners[4] =
-    {
-        { cam->toCamSpace({w.line.start.x, tS, w.line.start.y}), w.UStart, -tS / TEX_WORLD_H },
-        { cam->toCamSpace({w.line.end.x,   tE, w.line.end.y}),   w.UEnd,   -tE / TEX_WORLD_H },
-        { cam->toCamSpace({w.line.end.x,   bE, w.line.end.y}),   w.UEnd,   -bE / TEX_WORLD_H },
-        { cam->toCamSpace({w.line.start.x, bS, w.line.start.y}), w.UStart, -bS / TEX_WORLD_H },
-    };
+// inline int clipProjectQuad(Camera* cam, const Wall& w, float bS, float bE, float tS, float tE, ScreenVertex* out)
+// {
+//     ClipVertex corners[4] =
+//     {
+//         { cam->toCamSpace({w.line.start.x, tS, w.line.start.y}), w.UStart, -tS / TEX_WORLD_H },
+//         { cam->toCamSpace({w.line.end.x,   tE, w.line.end.y}),   w.UEnd,   -tE / TEX_WORLD_H },
+//         { cam->toCamSpace({w.line.end.x,   bE, w.line.end.y}),   w.UEnd,   -bE / TEX_WORLD_H },
+//         { cam->toCamSpace({w.line.start.x, bS, w.line.start.y}), w.UStart, -bS / TEX_WORLD_H },
+//     };
 
+//     const float hw = 1.0f;
+//     const float hh = (float)HALF_HT / HALF_WID;
+//     ClipVertex b1[12], b2[12];
+
+//     int n = clipVertPlane(corners, 4, [](Vector3 v){ return v.z - CLIP_NEAR; }, b1);
+//     if (n >= 3) n = clipVertPlane(b1, n, [&](Vector3 v){ return  v.x + v.z * hw; }, b2);
+//     if (n >= 3) n = clipVertPlane(b2, n, [&](Vector3 v){ return -v.x + v.z * hw; }, b1);
+//     if (n >= 3) n = clipVertPlane(b1, n, [&](Vector3 v){ return  v.y + v.z * hh; }, b2);
+//     if (n >= 3) n = clipVertPlane(b2, n, [&](Vector3 v){ return -v.y + v.z * hh; }, b1);
+//     if (n < 3) return 0;
+
+//     for (int i = 0; i < n; i++)
+//     {
+//         Vector2 p = cam->projectCamSpace(b1[i].pos);
+//         float invZ = 1.0f / b1[i].pos.z;
+//         out[i] = { p.x, p.y, invZ, b1[i].u * invZ, b1[i].v * invZ };
+//     }
+//     return n;
+// }
+
+inline int clipProjectCorners(Camera* cam, const ClipVertex (&corners)[4], ScreenVertex* out)
+{
     const float hw = 1.0f;
     const float hh = (float)HALF_HT / HALF_WID;
     ClipVertex b1[12], b2[12];
@@ -242,6 +265,18 @@ inline int clipProjectQuad(Camera* cam, const Wall& w, float bS, float bE, float
         out[i] = { p.x, p.y, invZ, b1[i].u * invZ, b1[i].v * invZ };
     }
     return n;
+}
+
+inline int clipProjectQuad(Camera* cam, const Wall& w, float bS, float bE, float tS, float tE, ScreenVertex* out)
+{
+    ClipVertex corners[4] =
+    {
+        { cam->toCamSpace({w.line.start.x, tS, w.line.start.y}), w.UStart, -tS / TEX_WORLD_H },
+        { cam->toCamSpace({w.line.end.x,   tE, w.line.end.y}),   w.UEnd,   -tE / TEX_WORLD_H },
+        { cam->toCamSpace({w.line.end.x,   bE, w.line.end.y}),   w.UEnd,   -bE / TEX_WORLD_H },
+        { cam->toCamSpace({w.line.start.x, bS, w.line.start.y}), w.UStart, -bS / TEX_WORLD_H },
+    };
+    return clipProjectCorners(cam, corners, out);
 }
 
 inline void markOpening(Framebuffer* buf, const Wall& w, float bS, float bE, float tS, float tE, int nearSector, int farSector, int camSector)
@@ -426,6 +461,69 @@ inline void fillDepthQuadTex(Framebuffer* buf, int x0, int y0, int x1, int y1, f
             color = modulateColor(color, tint);
             if ((color >> 24) == 0) continue;
             buf->pixels[i] = scaleColorFixed(color, shade256);
+        }
+    }
+}
+
+inline void fillDecalPolygon(Framebuffer* buf, std::span<const ScreenVertex> verts, const Texture& tex, uint32_t shade256)
+{
+    if (verts.size() < 3) return;
+
+    float minYf = verts[0].y, maxYf = verts[0].y;
+    for (auto& v : verts) { minYf = std::min(minYf, v.y); maxYf = std::max(maxYf, v.y); }
+
+    int yStart = std::max(0, (int)std::floor(minYf));
+    int yEnd   = std::min(DEF_WIN_HEIGHT - 1, (int)std::ceil(maxYf));
+    int n = (int)verts.size();
+
+    for (int y = yStart; y <= yEnd; y++)
+    {
+        float yf = y + 0.5f;
+        ScreenVertex cross[2];
+        int crossCount = 0;
+
+        for (int i = 0; i < n; i++)
+        {
+            ScreenVertex a = verts[i], b = verts[(i + 1) % n];
+            if (a.y == b.y) continue;
+            if ((yf >= a.y && yf < b.y) || (yf >= b.y && yf < a.y))
+            {
+                if (crossCount < 2)
+                {
+                    ScreenVertex c = a.lerp(b, (yf - a.y) / (b.y - a.y));
+                    c.x = edgeX(a.x, a.y, b.x, b.y, yf);
+                    c.y = yf;
+                    cross[crossCount++] = c;
+                }
+            }
+        }
+
+        if (crossCount != 2) continue;
+        if (cross[0].x > cross[1].x) std::swap(cross[0], cross[1]);
+
+        const ScreenVertex& L = cross[0];
+        const ScreenVertex& R = cross[1];
+        float spanW = R.x - L.x;
+        if (spanW <= 0.0f) continue;
+
+        int xStart = std::max(0, (int)std::ceil(L.x - 0.5f));
+        int xEnd   = std::min(DEF_WIN_WIDTH - 1, (int)std::ceil(R.x - 0.5f) - 1);
+
+        for (int x = xStart; x <= xEnd; x++)
+        {
+            int i = y * DEF_WIN_WIDTH + x;
+
+            float s = (x + 0.5f - L.x) / spanW;
+            ScreenVertex p = L.lerp(R, s);
+
+            // if it's behind something closer to the camera 
+            if (p.invZ < buf->depth[i] * (1.0f - DECAL_DEPTH_TOLERANCE)) continue;
+
+            uint32_t texel = tex.sample(p.uOverZ / p.invZ, p.vOverZ / p.invZ);
+            if ((texel >> 24) == 0) continue;
+
+            buf->pixels[i] = scaleColorFixed(texel, shade256);
+            buf->depth[i] = p.invZ;
         }
     }
 }

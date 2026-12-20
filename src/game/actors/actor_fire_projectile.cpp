@@ -99,8 +99,6 @@ void FireProjectile::explode(WorldContext &ctx)
         float distanceZ = other.pos.z - self.pos.z;
         float reach = damageRadius + other.radius;
 
-        LOG("reach: " << reach << " dx: " << distanceX << " dy: " << distanceY << " dz: " << distanceZ << "\n"); 
-
         if (distanceX * distanceX + distanceY * distanceY + distanceZ * distanceZ > reach * reach) return;
 
         ctx.entities->damage(other.id, FIRE_DAMAGE_AMOUNT); 

@@ -1,4 +1,5 @@
 #include "mapLoader.hpp"
+#include "wall_decal.hpp"
 
 namespace
 {
@@ -135,6 +136,41 @@ Map MapLoader::read()
                 e.pos = {x, y, z};
                 out.entities.push_back(e);
             }
+            else if (word == "DECAL")
+            {
+                m_parseState = ParseState::None;
+                m_pendingNumbers.clear();
+
+                size_t lineStart = i;
+                while (i < mapData.length() && mapData[i] != '\n' && mapData[i] != '\r')
+                {
+                    i++;
+                }
+
+                std::istringstream line(mapData.substr(lineStart, i - lineStart));
+                Decal d;
+                int side = 0;
+                if (!(line >> d.wall >> side >> d.u >> d.v >> d.width >> d.height))
+                {
+                    std::cerr << "Map parse failure: bad DECAL line\n";
+                    return {};
+                }
+                d.onBackside = (side != 0);
+
+                std::getline(line, d.texPath);
+                size_t b = d.texPath.find_first_not_of(" \t");
+                d.texPath = (b == std::string::npos) ? "" : d.texPath.substr(b);
+                while (!d.texPath.empty() && (d.texPath.back() == ' ' || d.texPath.back() == '\t'))
+                    d.texPath.pop_back();
+
+                if (d.texPath.empty())
+                {
+                    std::cerr << "Map parse failure: DECAL with no texture path\n";
+                    return {};
+                }
+
+                out.decals.push_back(d);
+            }
             else if (word == "FLOORSLOPE" || word == "CEILSLOPE")
             {
                 m_parseState = ParseState::ExpectSlopeData;
@@ -258,6 +294,30 @@ Map MapLoader::read()
 
             i--;
         }
+    }
+
+    for (size_t k = 0; k < out.decals.size(); )
+    {
+        Decal& d = out.decals[k];
+
+        if (d.wall < 0 || d.wall >= (int)out.walls.size())
+        {
+            std::cerr << "DECAL " << k << ": wall " << d.wall << " doesn't exist, skipping\n";
+            out.decals.erase(out.decals.begin() + k);
+            continue;
+        }
+
+        const Wall& w = out.walls[d.wall];
+        float px = w.line.start.x + (w.line.end.x - w.line.start.x) * d.u;
+        float pz = w.line.start.y + (w.line.end.y - w.line.start.y) * d.u;
+
+        int sec = (d.onBackside && w.backSect >= 0) ? w.backSect : w.frontSect;
+        const Sector& s = out.sectors[sec];
+        float floorY = s.floorHt + s.floorGrad.x * (px - s.floorOrigin.x) + s.floorGrad.y * (pz - s.floorOrigin.y);
+
+        d.pos = { px, floorY + d.v, pz };
+        d.perPixelQuadSize = 0.0f; 
+        k++;
     }
 
     return out;
