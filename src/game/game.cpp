@@ -60,12 +60,14 @@ void Game::run()
 
     m_ren.getBuf()->setActiveCamera(&m_play.getCam());
 
-    m_entities.registerType<Jim>(JIM_FACTORY); 
-    m_entities.spawn(JIM_FACTORY, m_resource, {0, 0, 8});
-    m_entities.spawn(JIM_FACTORY, m_resource, {20, 0, 8});
-
+    m_entities.registerType<Jim>(JIM_FACTORY);
     m_entities.registerType<FireProjectile>(FIRE_PROJECTILE_FACTORY);
-    m_entities.spawn(FIRE_PROJECTILE_FACTORY, m_resource, {0, 5, 8});
+
+    for (const EntitySpawn& e : m_map.entities)
+    {
+        if (!m_entities.spawn(e.name, m_resource, e.pos))
+            std::cerr << "Unknown entity type in map: " << e.name << "\n";
+    }
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 

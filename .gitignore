@@ -1,6 +1,8 @@
 # Build folders
 bin/
 obj/
+obj_demo/
+obj_release/
 obj_profile/
 build/
 

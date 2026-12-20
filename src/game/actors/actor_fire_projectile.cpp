@@ -79,8 +79,6 @@ void FireProjectile::physicsUpdate(float dt, WorldContext &ctx)
 
 void FireProjectile::explode(WorldContext &ctx)
 {
-    printf("explode at %.2f %.2f %.2f\n", self.pos.x, self.pos.y, self.pos.z);
-
     const SDL_FRect currentFrame = self.sprite.anim.rect(m_res->getAnims().get(self.sprite.clipId));
     const float projHeight = currentFrame.h * self.sprite.perPixelQuadSize;
     
@@ -101,7 +99,7 @@ void FireProjectile::explode(WorldContext &ctx)
         float distanceZ = other.pos.z - self.pos.z;
         float reach = damageRadius + other.radius;
 
-        std::cout << "reach: " << reach << " dx: " << distanceX << " dy: " << distanceY << " dz: " << distanceZ << "\n"; 
+        LOG("reach: " << reach << " dx: " << distanceX << " dy: " << distanceY << " dz: " << distanceZ << "\n"); 
 
         if (distanceX * distanceX + distanceY * distanceY + distanceZ * distanceZ > reach * reach) return;
 

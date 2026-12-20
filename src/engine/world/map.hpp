@@ -7,6 +7,12 @@
 #include "engine/bsp/bsp.hpp"
 #include "camera.hpp"
 
+struct EntitySpawn
+{
+    std::string name;   // the name registered with EntityManager::registerType
+    Vector3 pos;
+};
+
 struct Map
 {
     std::string name = "";
@@ -14,6 +20,8 @@ struct Map
     std::vector<Wall> walls;
 
     std::vector<Sector> sectors;
+
+    std::vector<EntitySpawn> entities;
 
     std::unordered_map<int, int> sectorSlotById;
 
