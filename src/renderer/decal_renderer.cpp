@@ -8,7 +8,7 @@ namespace
     constexpr float DECAL_SURFACE_PUSH = 0.01f; // how far to push decals out of a wall so they are visible  
 } 
 
-void DecalRenderer::render(Framebuffer& buf, std::span<const Decal> decals, const Map& map, const ResourceManager& res, const DirectionalLight& light)
+void DecalRenderer::render(Framebuffer& buf, const std::vector<Decal>& decals, const Map& map, const ResourceManager& res, const DirectionalLight& light)
 {
     Camera* cam = buf.activeCamera;
     Vector3 cp  = cam->getPos();
@@ -25,12 +25,13 @@ void DecalRenderer::render(Framebuffer& buf, std::span<const Decal> decals, cons
         const Texture& tex = res.fetchSpriteTex(d.texId);
 
         float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
-        float pw = d.width, ph = d.height;
+        float pw = getDecalWorldSize(d, res.getAnims()).x;
+        float ph = getDecalWorldSize(d, res.getAnims()).y;
         if (d.clipId >= 0)
         {
             SDL_FRect r = d.anim.rect(res.getAnims().get(d.clipId));
-            u0 = r.x / tex.width;  u1 = (r.x + r.w) / tex.width;
-            v0 = r.y / tex.height; v1 = (r.y + r.h) / tex.height;
+            u0 = r.x / tex.floatWidth;  u1 = (r.x + r.w) / tex.floatWidth;
+            v0 = r.y / tex.floatHeight; v1 = (r.y + r.h) / tex.floatHeight;
             if (d.perPixelQuadSize > 0.0f) { pw = r.w * d.perPixelQuadSize; ph = r.h * d.perPixelQuadSize; }
         }
 

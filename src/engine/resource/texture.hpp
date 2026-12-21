@@ -11,6 +11,9 @@ struct Texture
     int width = 0;
     int height = 0;
 
+    float floatWidth = 0.0f;
+    float floatHeight = 0.0f;
+
     std::vector<uint32_t> pixels;
 
     uint32_t sample(float u, float v) const 
@@ -21,6 +24,15 @@ struct Texture
         int x = std::min((int)(fu * width), width - 1);
         int y = std::min((int)(fv * height), height - 1);
 
+        return pixels[y * width + x];
+    }
+
+    uint32_t sampleClamped(float u, float v) const
+    {
+        int x = (int)(u * floatWidth);
+        int y = (int)(v * floatHeight);
+        x = x < 0 ? 0 : (x >= width ? width - 1 : x);
+        y = y < 0 ? 0 : (y >= height ? height - 1 : y);
         return pixels[y * width + x];
     }
 

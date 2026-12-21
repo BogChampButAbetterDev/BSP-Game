@@ -30,3 +30,13 @@ struct Decal
         anim.reset();
     }
 };
+
+inline Vector2 getDecalWorldSize(const Decal& dec, const AnimLibrary& anims)
+{
+    if (dec.clipId >= 0 && dec.perPixelQuadSize > 0.0f)
+    {
+        SDL_FRect r = dec.anim.rect(anims.get(dec.clipId));
+        return { r.w * dec.perPixelQuadSize, r.h * dec.perPixelQuadSize };
+    }
+    return { dec.width, dec.height };
+}

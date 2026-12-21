@@ -2,6 +2,12 @@
 
 constexpr float RAY_EPSILON = 1e-8f;
 
+EntityManager::EntityManager(std::vector<Wall> &p_walls, const AnimLibrary &p_anims)
+{
+    walls = &p_walls;
+    anims = &p_anims;
+}
+
 Actor *EntityManager::spawn(const std::string &name, ResourceManager &res, Vector3 pos)
 {
     auto fac = m_factories.find(name);
@@ -22,17 +28,35 @@ Actor *EntityManager::spawn(const std::string &name, ResourceManager &res, Vecto
 void EntityManager::updateEntities(float dt, const AnimLibrary &anims, WorldContext& world)
 {
     m_sprites.clear();
+    m_decals.clear();
 
     for (auto& actor : m_gameObjects)
     {
         actor->update(dt, world);
-
         Entity& currentEntity = actor->self;
-        if (currentEntity.sprite.clipId >= 0)
-            currentEntity.sprite.anim.update(anims.get(currentEntity.sprite.clipId), dt);
-        
-        currentEntity.sprite.pos = currentEntity.pos;
-        if (currentEntity.alive) m_sprites.push_back(currentEntity.sprite);
+        if (!currentEntity.alive) continue;
+
+        switch (currentEntity.renderKind)
+        {
+            case RenderKind::SPRITE:
+            {
+                if (currentEntity.sprite.clipId >= 0)
+                    currentEntity.sprite.anim.update(anims.get(currentEntity.sprite.clipId), dt);
+                
+                currentEntity.sprite.pos = currentEntity.pos;
+                m_sprites.push_back(currentEntity.sprite);
+                break;
+            }
+            case RenderKind::DECAL:
+            {
+                if (currentEntity.decal.clipId >= 0)
+                    currentEntity.decal.anim.update(anims.get(currentEntity.decal.clipId), dt);
+                m_decals.push_back(currentEntity.decal);
+                break;
+            }
+            case RenderKind::NONE:
+                break;
+        }
     }
 
     removeDead();
@@ -46,7 +70,7 @@ EntityRayHit EntityManager::raycast(const Ray &ray, float maxT, int ignoreEntity
     for (const auto& actor : m_gameObjects)
     {
         const Entity& entity = actor->self;
-        if (!entity.alive || entity.id == ignoreEntityId) continue;
+        if (!entity.alive || entity.id == ignoreEntityId || !entity.solid) continue;
 
         // 2D circle test ray = origin + d * t
         float oX = ray.origin.x - entity.pos.x;
@@ -68,5 +92,38 @@ EntityRayHit EntityManager::raycast(const Ray &ray, float maxT, int ignoreEntity
         best = { entity.id, t };
     }
 
+    return best;
+}
+
+DecalRayHit EntityManager::raycastDecal(const Ray &ray, const RayHit &wallHit, const std::vector<Wall> &walls, const AnimLibrary &anims) const
+{
+    DecalRayHit best;
+    if (wallHit.type != HitType::WALL || wallHit.wall < 0) return best;
+
+    const Wall& w = walls[wallHit.wall];
+
+    Vector2 a   = w.line.start;
+    Vector2 dir = (w.line.end - a).normalized();
+    float u = (wallHit.point.x - a.x) * dir.x + (wallHit.point.z - a.y) * dir.y;
+    float y = wallHit.point.y;
+
+    // which face did the ray arrive at?
+    bool hitFront = w.line.sideOf({ ray.origin.x, ray.origin.z }) > 0.0f;
+
+    for (const auto& actor : m_gameObjects)
+    {
+        const Entity& e = actor->self;
+        if (!e.alive || e.renderKind != RenderKind::DECAL) continue;
+
+        const Decal& d = e.decal;
+        if (d.wall != wallHit.wall) continue;
+        if (d.onBackside == hitFront) continue;
+
+        Vector2 size = getDecalWorldSize(d, anims);
+        if (std::abs(u - d.u) > size.x * 0.5f) continue; 
+        if (std::abs(y - d.pos.y) > size.y * 0.5f) continue;
+
+        best.id = e.id;
+    }
     return best;
 }

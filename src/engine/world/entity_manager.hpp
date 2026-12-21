@@ -17,13 +17,23 @@ struct EntityRayHit
     float t = 0.0f; 
 };
 
+struct DecalRayHit 
+{
+    int id = -1;
+};
+
 class EntityManager
 {
 public: // engine level functionality
+    EntityManager() {}
+    EntityManager(std::vector<Wall>& p_walls, const AnimLibrary& p_anims);
+
     // mutable
     std::vector<Sprite3D>& getAllSprites() { return m_sprites; }
     // read only
     const std::vector<Sprite3D>& getAllSprites() const { return m_sprites; }
+
+    const std::vector<Decal>& getAllDecals() const { return m_decals; }
 
     Sprite3D getSprite(int id) const { return m_sprites.at(id); }
     void addSprite(const Sprite3D& sprite) { m_sprites.push_back(sprite); }
@@ -50,6 +60,9 @@ public: // engine level functionality
             if (actor->self.alive) visit(actor->self);
     }
 
+    std::vector<Wall>* walls;
+    const AnimLibrary* anims; 
+
 private:
     void removeDead()
     {
@@ -63,11 +76,14 @@ private:
 
 public: // game functionality
     EntityRayHit raycast(const Ray& ray, float maxT, int ignoreEntityId = -1) const;
+    DecalRayHit raycastDecal(const Ray& ray, const RayHit& wallHit, const std::vector<Wall>& walls, const AnimLibrary& anims) const;
 
+    void interact(int id) { if (Actor* a = findActor(id)) a->onInteract(); }
     void damage(int id, float amount) { if (Actor* a = findActor(id)) a->takeDamage(amount); }
 
 private:
     std::vector<Sprite3D> m_sprites;
+    std::vector<Decal> m_decals;
 
     std::vector<std::unique_ptr<Actor>> m_gameObjects;
     std::unordered_map<int, Actor*> m_actorById; // doesn't own actors, just looks up actors

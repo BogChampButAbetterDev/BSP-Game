@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "actors/actor_nerdFace_test.hpp"
 #include "actors/actor_fire_projectile.hpp"
 #include "globals/factory_names.hpp"
 #include "renderer/decal_renderer.hpp"
@@ -38,6 +39,8 @@ void Game::run()
 
     m_map.tree = buildBSP(m_map.walls);
 
+    m_entities = EntityManager(m_map.walls, m_resource.getAnims());
+
     m_play = Player({0, 0, 0}, m_sdlren, m_debugTraces, &m_entities, &m_resource);
 
     m_world = CollisionWorld(&m_map.tree, &m_map.sectors);
@@ -63,6 +66,7 @@ void Game::run()
     m_ren.getBuf().setActiveCamera(&m_play.getCam());
 
     m_entities.registerType<Jim>(JIM_FACTORY);
+    m_entities.registerType<NerdFace>(NERD_FACTORY);
     m_entities.registerType<FireProjectile>(FIRE_PROJECTILE_FACTORY);
 
     for (const EntitySpawn& e : m_map.entities)
@@ -122,13 +126,13 @@ void Game::run()
         {
             m_ren.renderWorld(m_map, m_resource);
             m_ren.renderTraces(m_debugTraces.traces());
-            DecalRenderer::render(m_ren.getBuf(), m_map.decals, m_map, m_resource, light);
+            DecalRenderer::render(m_ren.getBuf(), m_entities.getAllDecals(), m_map, m_resource, light);
             m_ren.renderAllSprites(m_map, m_resource, m_entities.getAllSprites());
         }
         else
         {
             m_ren.renderWorld(m_map, m_resource);
-            DecalRenderer::render(m_ren.getBuf(), m_map.decals, m_map, m_resource, light);
+            DecalRenderer::render(m_ren.getBuf(), m_entities.getAllDecals(), m_map, m_resource, light);
             m_ren.renderAllSprites(m_map, m_resource, m_entities.getAllSprites());
         }
 

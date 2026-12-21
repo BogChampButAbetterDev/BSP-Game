@@ -57,8 +57,8 @@ inline void drawSprite(Framebuffer* buf, const Sprite3D& s, Vector3 c, const Res
             worldH = r.h * s.perPixelQuadSize;
         }
 
-        u0 = r.x / tex.width; u1 = (r.x + r.w) / tex.width;
-        v0 = r.y / tex.height; v1 = (r.y + r.h) / tex.height;
+        u0 = r.x / tex.floatWidth; u1 = (r.x + r.w) / tex.floatWidth;
+        v0 = r.y / tex.floatHeight; v1 = (r.y + r.h) / tex.floatHeight;
     }
 
     Camera* cam = buf->activeCamera;

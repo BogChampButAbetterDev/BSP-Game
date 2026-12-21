@@ -1,5 +1,5 @@
 #pragma once
-#include <span>
+#include <vector>
 #include "framebuffer.hpp"
 #include "engine/core/wall_decal.hpp"
 #include "engine/core/mapLoader.hpp"
@@ -8,5 +8,5 @@
 
 namespace DecalRenderer
 {
-    void render(Framebuffer& buf, std::span<const Decal> decals, const Map& map, const ResourceManager& res, const DirectionalLight& light);
+    void render(Framebuffer& buf, const std::vector<Decal>& decals, const Map& map, const ResourceManager& res, const DirectionalLight& light);
 }

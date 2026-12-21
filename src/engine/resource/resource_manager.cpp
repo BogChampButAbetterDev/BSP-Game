@@ -9,8 +9,11 @@ bool ResourceManager::loadTexture(const std::string& path, Texture& out)
     SDL_DestroySurface(s);
     if (!c) return false;
 
-    out.width = c->w; out.height = c->h;
-    out.pixels.resize(out.width * out.height);
+    out.width  = c->w;
+    out.height = c->h;
+    out.floatWidth  = (float)c->w;
+    out.floatHeight = (float)c->h;
+    out.pixels.resize((size_t)out.width * out.height);
 
     for (int y = 0; y < out.height; y++)
         std::memcpy(&out.pixels[y * out.width], (const uint8_t*)c->pixels + y * c->pitch, out.width * sizeof(uint32_t));
@@ -25,6 +28,8 @@ ResourceManager::ResourceManager()
     {
         t->width = 64;
         t->height = 64;
+        t->floatWidth = 64.0f;
+        t->floatHeight = 64.0f;
         t->pixels.resize(64 * 64);
         t->genChecker();
     }

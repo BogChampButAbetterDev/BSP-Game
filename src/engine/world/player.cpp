@@ -70,6 +70,14 @@ void Player::fireTrace()
         best.type = HitType::ENTITY;
         best.point = ray.origin + ray.dir * entity.t;
     }
+    else if (best.type == HitType::WALL)
+    {
+        DecalRayHit decal = m_eMan->raycastDecal(ray, best, *m_eMan->walls, *m_eMan->anims);
+        if (decal.id >= 0)
+        {
+            
+        }
+    }
 
     if (m_debugTraces)
         m_debugTraces->add(makeTrace(ray, best));

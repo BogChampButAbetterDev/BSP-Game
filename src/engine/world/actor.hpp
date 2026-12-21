@@ -24,6 +24,7 @@ public:
         this->onDamage();
     }
 
+    virtual void onInteract() {};
     virtual void onDamage() {};
 
     virtual void onTouch(Actor& other) {}
@@ -31,4 +32,17 @@ public:
     virtual ~Actor() = default;
 
     Entity self;
+};
+
+class DecalActor : public Actor
+{  
+public:
+    DecalActor()
+    {
+        self.renderKind = RenderKind::DECAL;
+        self.solid = false;
+    }
+
+    virtual void init(ResourceManager& res) = 0;
+    virtual void update(float dt, WorldContext& worldCtx) = 0;
 };

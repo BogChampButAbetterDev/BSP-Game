@@ -215,36 +215,6 @@ inline int clipVertPlane(const ClipVertex *in, int n, D dist, ClipVertex *out)
     return count;
 }
 
-// inline int clipProjectQuad(Camera* cam, const Wall& w, float bS, float bE, float tS, float tE, ScreenVertex* out)
-// {
-//     ClipVertex corners[4] =
-//     {
-//         { cam->toCamSpace({w.line.start.x, tS, w.line.start.y}), w.UStart, -tS / TEX_WORLD_H },
-//         { cam->toCamSpace({w.line.end.x,   tE, w.line.end.y}),   w.UEnd,   -tE / TEX_WORLD_H },
-//         { cam->toCamSpace({w.line.end.x,   bE, w.line.end.y}),   w.UEnd,   -bE / TEX_WORLD_H },
-//         { cam->toCamSpace({w.line.start.x, bS, w.line.start.y}), w.UStart, -bS / TEX_WORLD_H },
-//     };
-
-//     const float hw = 1.0f;
-//     const float hh = (float)HALF_HT / HALF_WID;
-//     ClipVertex b1[12], b2[12];
-
-//     int n = clipVertPlane(corners, 4, [](Vector3 v){ return v.z - CLIP_NEAR; }, b1);
-//     if (n >= 3) n = clipVertPlane(b1, n, [&](Vector3 v){ return  v.x + v.z * hw; }, b2);
-//     if (n >= 3) n = clipVertPlane(b2, n, [&](Vector3 v){ return -v.x + v.z * hw; }, b1);
-//     if (n >= 3) n = clipVertPlane(b1, n, [&](Vector3 v){ return  v.y + v.z * hh; }, b2);
-//     if (n >= 3) n = clipVertPlane(b2, n, [&](Vector3 v){ return -v.y + v.z * hh; }, b1);
-//     if (n < 3) return 0;
-
-//     for (int i = 0; i < n; i++)
-//     {
-//         Vector2 p = cam->projectCamSpace(b1[i].pos);
-//         float invZ = 1.0f / b1[i].pos.z;
-//         out[i] = { p.x, p.y, invZ, b1[i].u * invZ, b1[i].v * invZ };
-//     }
-//     return n;
-// }
-
 inline int clipProjectCorners(Camera* cam, const ClipVertex (&corners)[4], ScreenVertex* out)
 {
     const float hw = 1.0f;
@@ -402,21 +372,48 @@ inline void fillTexturedPolygon(Framebuffer *buf, std::span<const ScreenVertex> 
 
         int xStart = std::max(0, (int)std::ceil(L.x - 0.5f));
         int xEnd = std::min(DEF_WIN_WIDTH - 1, (int)std::ceil(R.x - 0.5f) - 1);
+        if (xStart > xEnd) continue;
 
-        for (int x = xStart; x <= xEnd; x++)
+        const int rowBase = y * DEF_WIN_WIDTH;
+        float invSpan = 1.0f / spanW;
+
+        float dInvZ = (R.invZ   - L.invZ)   * invSpan;
+        float dUoZ  = (R.uOverZ - L.uOverZ) * invSpan;
+        float dVoZ  = (R.vOverZ - L.vOverZ) * invSpan;
+
+        float x0   = xStart + 0.5f - L.x;
+        float invZ = L.invZ   + dInvZ * x0;
+        float uoz  = L.uOverZ + dUoZ  * x0;
+        float voz  = L.vOverZ + dVoZ  * x0;
+
+        constexpr int SPAN = 16;
+
+        for (int x = xStart; x <= xEnd; )
         {
-            if (buf->isCovered(x, y))
-                continue;
-            if (!buf->sectorMatches(y * DEF_WIN_WIDTH + x))
-                continue;
+            int len = std::min(SPAN, xEnd - x + 1);
+            float invLen = 1.0f / len;
 
-            float s = (x + 0.5f - L.x) / spanW;
-            ScreenVertex p = L.lerp(R, s);
-            float u = p.uOverZ / p.invZ;
-            float v = p.vOverZ / p.invZ;
+            // exact perspective at both ends of the chunk
+            float z0 = 1.0f / invZ;
+            float u  = uoz * z0;
+            float v  = voz * z0;
 
-            buf->plotFree(x, y, scaleColorFixed(tex.sample(u, v), shade256));
-            buf->depth[y * DEF_WIN_WIDTH + x] = p.invZ;
+            float z1 = 1.0f / (invZ + dInvZ * len);
+            float du = ((uoz + dUoZ * len) * z1 - u) * invLen;
+            float dv = ((voz + dVoZ * len) * z1 - v) * invLen;
+
+            for (int k = 0; k < len; k++, x++, u += du, v += dv, invZ += dInvZ)
+            {
+                if (buf->isCovered(x, y)) continue;
+                int i = rowBase + x;
+                if (!buf->sectorMatches(i)) continue;
+
+                buf->plotFree(x, y, scaleColorFixed(tex.sample(u, v), shade256));
+                buf->depth[i] = invZ;
+            }
+
+            uoz += dUoZ * len;
+            voz += dVoZ * len;
         }
     }
 }
@@ -445,22 +442,32 @@ inline void fillDepthQuadTex(Framebuffer* buf, int x0, int y0, int x1, int y1, f
 
     x0 = std::max(x0, 0); x1 = std::min(x1, DEF_WIN_WIDTH);
     y0 = std::max(y0, 0); y1 = std::min(y1, DEF_WIN_HEIGHT);
+    if (x0 >= x1 || y0 >= y1) return;
 
-    uint32_t shade256 = shadeToFixed(shade);
+    const uint32_t shade256 = shadeToFixed(shade);
+    const bool useTint = (tint != 0xFFFFFFFF);
+
+    const float du = (u1 - u0) / w;
+    const float dv = (v1 - v0) / h;
+    const float uStart = u0 + (x0 + 0.5f - ox) * du;
 
     for (int y = y0; y < y1; y++)
     {
-        float v = v0 + (y + 0.5f - oy) / h * (v1 - v0);
-        for (int x = x0; x < x1; x++)
+        const float v = v0 + (y + 0.5f - oy) * dv;
+        const int rowBase = y * DEF_WIN_WIDTH;
+        float u = uStart;
+
+        for (int x = x0; x < x1; x++, u += du)
         {
-            int i = y * DEF_WIN_WIDTH + x;
+            int i = rowBase + x;
             if (invZ <= buf->depth[i]) continue;
 
-            float u = u0 + (x + 0.5f - ox) / w * (u1 - u0);
-            uint32_t color = tex.sample(u, v);
-            color = modulateColor(color, tint);
+            uint32_t color = tex.sampleClamped(u, v);
             if ((color >> 24) == 0) continue;
+            if (useTint) color = modulateColor(color, tint);
+
             buf->pixels[i] = scaleColorFixed(color, shade256);
+            buf->depth[i] = invZ;
         }
     }
 }
@@ -476,8 +483,12 @@ inline void fillDecalPolygon(Framebuffer* buf, std::span<const ScreenVertex> ver
     int yEnd   = std::min(DEF_WIN_HEIGHT - 1, (int)std::ceil(maxYf));
     int n = (int)verts.size();
 
+    const float depthThresh = 1.0f - DECAL_DEPTH_TOLERANCE;
+
     for (int y = yStart; y <= yEnd; y++)
     {
+        const int rowBase = y * DEF_WIN_WIDTH;   // moved inside, after y exists
+
         float yf = y + 0.5f;
         ScreenVertex cross[2];
         int crossCount = 0;
@@ -501,6 +512,8 @@ inline void fillDecalPolygon(Framebuffer* buf, std::span<const ScreenVertex> ver
         if (crossCount != 2) continue;
         if (cross[0].x > cross[1].x) std::swap(cross[0], cross[1]);
 
+        constexpr int SPAN = 16;
+
         const ScreenVertex& L = cross[0];
         const ScreenVertex& R = cross[1];
         float spanW = R.x - L.x;
@@ -508,22 +521,45 @@ inline void fillDecalPolygon(Framebuffer* buf, std::span<const ScreenVertex> ver
 
         int xStart = std::max(0, (int)std::ceil(L.x - 0.5f));
         int xEnd   = std::min(DEF_WIN_WIDTH - 1, (int)std::ceil(R.x - 0.5f) - 1);
+        if (xStart > xEnd) continue;
 
-        for (int x = xStart; x <= xEnd; x++)
+        float invSpan = 1.0f / spanW;
+
+        float dInvZ = (R.invZ   - L.invZ)   * invSpan;
+        float dUoZ  = (R.uOverZ - L.uOverZ) * invSpan;
+        float dVoZ  = (R.vOverZ - L.vOverZ) * invSpan;
+
+        float x0   = xStart + 0.5f - L.x;
+        float invZ = L.invZ   + dInvZ * x0;
+        float uoz  = L.uOverZ + dUoZ  * x0;
+        float voz  = L.vOverZ + dVoZ  * x0;
+
+        for (int x = xStart; x <= xEnd; )
         {
-            int i = y * DEF_WIN_WIDTH + x;
+            int len = std::min(SPAN, xEnd - x + 1);
 
-            float s = (x + 0.5f - L.x) / spanW;
-            ScreenVertex p = L.lerp(R, s);
+            float z0 = 1.0f / invZ;
+            float u  = uoz * z0;
+            float v  = voz * z0;
 
-            // if it's behind something closer to the camera 
-            if (p.invZ < buf->depth[i] * (1.0f - DECAL_DEPTH_TOLERANCE)) continue;
+            float z1 = 1.0f / (invZ + dInvZ * len);
+            float du = ((uoz + dUoZ * len) * z1 - u) / len;
+            float dv = ((voz + dVoZ * len) * z1 - v) / len;
 
-            uint32_t texel = tex.sample(p.uOverZ / p.invZ, p.vOverZ / p.invZ);
-            if ((texel >> 24) == 0) continue;
+            for (int k = 0; k < len; k++, x++, u += du, v += dv, invZ += dInvZ)
+            {
+                int i = rowBase + x;
+                if (invZ < buf->depth[i] * depthThresh) continue;
 
-            buf->pixels[i] = scaleColorFixed(texel, shade256);
-            buf->depth[i] = p.invZ;
+                uint32_t texel = tex.sampleClamped(u, v);
+                if ((texel >> 24) == 0) continue;
+
+                buf->pixels[i] = scaleColorFixed(texel, shade256);
+                buf->depth[i] = invZ;
+            }
+
+            uoz += dUoZ * len;
+            voz += dVoZ * len;
         }
     }
 }
