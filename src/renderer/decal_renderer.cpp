@@ -1,5 +1,6 @@
 #include "decal_renderer.hpp"
 #include "rasterizer.hpp"
+#include "globals/build_info.hpp"
 
 constexpr int MIN_VERT_COUNT = 3;
 

@@ -14,6 +14,12 @@ struct EntitySpawn
     Vector3 pos;
 };
 
+struct DecalSpawn
+{
+    std::string name; 
+    Decal decal;
+};
+
 struct Map
 {
     std::string name = "";
@@ -23,7 +29,8 @@ struct Map
     std::vector<Sector> sectors;
 
     std::vector<EntitySpawn> entities;
-    std::vector<Decal> decals;
+    std::vector<Decal> decals; // static decals non actors;
+    std::vector<DecalSpawn> decalSpawns;
 
     std::unordered_map<int, int> sectorSlotById;
 

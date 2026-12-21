@@ -15,6 +15,28 @@ namespace
         map.texturePaths.push_back(path);
         return (int)map.texturePaths.size() - 1;
     }
+
+    // Works out a decal's world position from its wall/side/u/v. False if the wall or sector is bad.
+    bool placeDecalOnWall(const Map &map, Decal &d)
+    {
+        if (d.wall < 0 || d.wall >= (int)map.walls.size())
+            return false;
+
+        const Wall &w = map.walls[d.wall];
+        float px = w.line.start.x + (w.line.end.x - w.line.start.x) * d.u;
+        float pz = w.line.start.y + (w.line.end.y - w.line.start.y) * d.u;
+
+        int sec = (d.onBackside && w.backSect >= 0) ? w.backSect : w.frontSect;
+        if (sec < 0 || sec >= (int)map.sectors.size())
+            return false;
+
+        const Sector &s = map.sectors[sec];
+        float floorY = s.floorHt + s.floorGrad.x * (px - s.floorOrigin.x) + s.floorGrad.y * (pz - s.floorOrigin.y);
+
+        d.pos = {px, floorY + d.v, pz};
+        d.perPixelQuadSize = 0.0f;
+        return true;
+    }
 }
 
 MapLoader::MapLoader(const std::string &filename)
@@ -171,6 +193,37 @@ Map MapLoader::read()
 
                 out.decals.push_back(d);
             }
+            else if (word == "DECALENTITY")
+            {
+                // DECALENTITY actorName wall side u v width height [texture path]
+                m_parseState = ParseState::None;
+                m_pendingNumbers.clear();
+
+                size_t lineStart = i;
+                while (i < mapData.length() && mapData[i] != '\n' && mapData[i] != '\r')
+                {
+                    i++;
+                }
+
+                std::istringstream line(mapData.substr(lineStart, i - lineStart));
+                DecalSpawn ds;
+                int side = 0;
+                if (!(line >> ds.name >> ds.decal.wall >> side >> ds.decal.u >> ds.decal.v >> ds.decal.width >> ds.decal.height))
+                {
+                    std::cerr << "Map parse failure: bad DECALENTITY line\n";
+                    return {};
+                }
+                ds.decal.onBackside = (side != 0);
+
+                // texture is optional: the actor can pick its own in init()
+                std::getline(line, ds.decal.texPath);
+                size_t b = ds.decal.texPath.find_first_not_of(" \t");
+                ds.decal.texPath = (b == std::string::npos) ? "" : ds.decal.texPath.substr(b);
+                while (!ds.decal.texPath.empty() && (ds.decal.texPath.back() == ' ' || ds.decal.texPath.back() == '\t'))
+                    ds.decal.texPath.pop_back();
+
+                out.decalSpawns.push_back(ds);
+            }
             else if (word == "FLOORSLOPE" || word == "CEILSLOPE")
             {
                 m_parseState = ParseState::ExpectSlopeData;
@@ -298,25 +351,24 @@ Map MapLoader::read()
 
     for (size_t k = 0; k < out.decals.size(); )
     {
-        Decal& d = out.decals[k];
-
-        if (d.wall < 0 || d.wall >= (int)out.walls.size())
+        if (!placeDecalOnWall(out, out.decals[k]))
         {
-            std::cerr << "DECAL " << k << ": wall " << d.wall << " doesn't exist, skipping\n";
+            std::cerr << "DECAL " << k << ": wall " << out.decals[k].wall << " doesn't exist, skipping\n";
             out.decals.erase(out.decals.begin() + k);
             continue;
         }
+        k++;
+    }
 
-        const Wall& w = out.walls[d.wall];
-        float px = w.line.start.x + (w.line.end.x - w.line.start.x) * d.u;
-        float pz = w.line.start.y + (w.line.end.y - w.line.start.y) * d.u;
-
-        int sec = (d.onBackside && w.backSect >= 0) ? w.backSect : w.frontSect;
-        const Sector& s = out.sectors[sec];
-        float floorY = s.floorHt + s.floorGrad.x * (px - s.floorOrigin.x) + s.floorGrad.y * (pz - s.floorOrigin.y);
-
-        d.pos = { px, floorY + d.v, pz };
-        d.perPixelQuadSize = 0.0f; 
+    for (size_t k = 0; k < out.decalSpawns.size(); )
+    {
+        DecalSpawn &ds = out.decalSpawns[k];
+        if (!placeDecalOnWall(out, ds.decal))
+        {
+            std::cerr << "DECALENTITY " << ds.name << ": wall " << ds.decal.wall << " doesn't exist, skipping\n";
+            out.decalSpawns.erase(out.decalSpawns.begin() + k);
+            continue;
+        }
         k++;
     }
 
@@ -431,4 +483,5 @@ bool MapLoader::parseSlope(float value, Map &out)
     m_pendingNumbers.clear();
     m_parseState = ParseState::None;
     return true;
+
 }

@@ -14,7 +14,29 @@ Actor *EntityManager::spawn(const std::string &name, ResourceManager &res, Vecto
     if (fac == m_factories.end()) return nullptr;
 
     auto actor = fac->second();
+    if (actor->self.renderKind != RenderKind::SPRITE) return nullptr;
+
     actor->self.pos = pos;
+    actor->init(res);
+    actor->self.id = m_nextId++;
+
+    Actor* actorRaw = actor.get();
+    m_actorById[actor->self.id] = actorRaw;
+    m_gameObjects.push_back(std::move(actor));
+    // at this point actor = nullptr use actorRaw
+    return actorRaw;
+}
+
+Actor *EntityManager::spawnDecal(const std::string &name, ResourceManager &res, const Decal &placement)
+{
+    auto fac = m_factories.find(name);
+    if (fac == m_factories.end()) return nullptr;
+
+    auto actor = fac->second();
+    if (actor->self.renderKind != RenderKind::DECAL) return nullptr;
+   
+    actor->self.decal = placement;
+    actor->self.pos = placement.pos;
     actor->init(res);
     actor->self.id = m_nextId++;
 
@@ -103,7 +125,9 @@ DecalRayHit EntityManager::raycastDecal(const Ray &ray, const RayHit &wallHit, c
     const Wall& w = walls[wallHit.wall];
 
     Vector2 a   = w.line.start;
-    Vector2 dir = (w.line.end - a).normalized();
+    Vector2 ab = w.line.end - w.line.start;
+    float len = ab.length();
+    Vector2 dir = ab / len;
     float u = (wallHit.point.x - a.x) * dir.x + (wallHit.point.z - a.y) * dir.y;
     float y = wallHit.point.y;
 
@@ -116,11 +140,12 @@ DecalRayHit EntityManager::raycastDecal(const Ray &ray, const RayHit &wallHit, c
         if (!e.alive || e.renderKind != RenderKind::DECAL) continue;
 
         const Decal& d = e.decal;
+
         if (d.wall != wallHit.wall) continue;
         if (d.onBackside == hitFront) continue;
 
         Vector2 size = getDecalWorldSize(d, anims);
-        if (std::abs(u - d.u) > size.x * 0.5f) continue; 
+        if (std::abs(u - d.u * len) > size.x * 0.5f) continue; 
         if (std::abs(y - d.pos.y) > size.y * 0.5f) continue;
 
         best.id = e.id;

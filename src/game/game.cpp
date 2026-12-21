@@ -75,6 +75,14 @@ void Game::run()
             std::cerr << "Unknown entity type in map: " << e.name << "\n";
     }
 
+    for (const DecalSpawn& d : m_map.decalSpawns)
+    {
+        std::cerr << "spawn u=" << d.decal.u << "\n";
+        if (!m_entities.spawnDecal(d.name, m_resource, d.decal))
+            std::cerr << "Unknown entity type in map: " << d.name << "\n";
+        std::cerr << "after spawn spawn u=" << d.decal.u << "\n";
+    }
+
     LOG(m_map.decals.size());
     for (Decal& d : m_map.decals)
         d.texId = m_resource.loadSpriteTexture(d.texPath);
@@ -125,9 +133,9 @@ void Game::run()
         if constexpr (IS_DEBUG)
         {
             m_ren.renderWorld(m_map, m_resource);
-            m_ren.renderTraces(m_debugTraces.traces());
             DecalRenderer::render(m_ren.getBuf(), m_entities.getAllDecals(), m_map, m_resource, light);
             m_ren.renderAllSprites(m_map, m_resource, m_entities.getAllSprites());
+            m_ren.renderTraces(m_debugTraces.traces());
         }
         else
         {

@@ -75,7 +75,7 @@ void Player::fireTrace()
         DecalRayHit decal = m_eMan->raycastDecal(ray, best, *m_eMan->walls, *m_eMan->anims);
         if (decal.id >= 0)
         {
-            
+            m_eMan->interact(decal.id);
         }
     }
 

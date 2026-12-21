@@ -21,6 +21,7 @@ struct Entity
     bool solid = true; 
 
     bool alive = true;
+    bool canTakeDamage = true;
 
     bool pendingRemove = false;
 

@@ -24,5 +24,8 @@ private:
     AnimationClip m_interact;
     int m_interactId = -1;
 
+    float m_angryTimer = 0.0f;
+    const float m_angryMaxTime = 3.0f;
+
     void initAnimFrames();
 };

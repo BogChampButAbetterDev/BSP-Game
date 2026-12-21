@@ -50,6 +50,7 @@ public: // engine level functionality
     }
 
     Actor* spawn(const std::string& name, ResourceManager& res, Vector3 pos);
+    Actor* spawnDecal(const std::string& name, ResourceManager& res, const Decal& placement);
 
     void updateEntities(float dt, const AnimLibrary& anims, WorldContext& world);
 
@@ -79,7 +80,13 @@ public: // game functionality
     DecalRayHit raycastDecal(const Ray& ray, const RayHit& wallHit, const std::vector<Wall>& walls, const AnimLibrary& anims) const;
 
     void interact(int id) { if (Actor* a = findActor(id)) a->onInteract(); }
-    void damage(int id, float amount) { if (Actor* a = findActor(id)) a->takeDamage(amount); }
+    void damage(int id, float amount) 
+    { 
+        if (Actor* a = findActor(id)) 
+        {
+            if (a->self.canTakeDamage) a->takeDamage(amount);
+        } 
+    }
 
 private:
     std::vector<Sprite3D> m_sprites;
