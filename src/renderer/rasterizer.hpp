@@ -408,7 +408,9 @@ inline void fillTexturedPolygon(Framebuffer *buf, std::span<const ScreenVertex> 
                 int i = rowBase + x;
                 if (!buf->sectorMatches(i)) continue;
 
-                buf->plotFree(x, y, scaleColorFixed(tex.sample(u, v), shade256));
+                uint32_t color = scaleColorFixed(tex.sample(u, v), shade256);
+                if ((color >> 24) == 0) continue;
+                buf->plotFree(x, y, color);
                 buf->depth[i] = invZ;
             }
 

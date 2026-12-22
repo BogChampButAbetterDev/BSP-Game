@@ -2,6 +2,7 @@
 #include <iostream>
 
 #include "globals/globals.hpp"
+#include "globals/build_info.hpp"
 
 namespace Platform
 {
@@ -17,7 +18,10 @@ namespace Platform
 
     SDL_Window *create_window(int width, int height)
     {
-        SDL_Window *window = SDL_CreateWindow("BSP Renderer", width, height, 0);
+        int flag = 0;
+        if constexpr (IS_DEMO || IS_RELEASE) flag = SDL_WINDOW_FULLSCREEN;
+
+        SDL_Window *window = SDL_CreateWindow("BSP Renderer", width, height, flag);
         if (!window)
         {
             std::cerr << "Window creation failed: " << SDL_GetError() << '\n';

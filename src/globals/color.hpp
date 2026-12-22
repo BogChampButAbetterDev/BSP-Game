@@ -62,7 +62,7 @@ inline uint32_t modulateColor(uint32_t c, uint32_t tint)
 {
     uint32_t a = (((c >> 24) & 0xFFu) * ((tint >> 24) & 0xFFu) + 127u) / 255u;
     uint32_t r = (((c >> 16) & 0xFFu) * ((tint >> 16) & 0xFFu) + 127u) / 255u;
-    uint32_t g = (((c >>  8) & 0xFFu) * ((tint >>  8) & 0xFFu) + 127u) / 255u;
-    uint32_t b = (( c        & 0xFFu) * ( tint        & 0xFFu) + 127u) / 255u;
+    uint32_t g = (((c >> 8) & 0xFFu) * ((tint >> 8) & 0xFFu) + 127u) / 255u;
+    uint32_t b = (( c & 0xFFu) * ( tint & 0xFFu) + 127u) / 255u;
     return (a << 24) | (r << 16) | (g << 8) | b;
 }

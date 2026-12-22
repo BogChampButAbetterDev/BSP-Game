@@ -44,6 +44,7 @@ void Jim::update(float dt, WorldContext &worldCtx)
 {
     Vector3 fromPlayer = worldCtx.player->getCam().getPos() - self.pos;
     float distance = Vector2{fromPlayer.x, fromPlayer.z}.length();
+
     if (AiFunction::canSee(worldCtx, distance, SIGHT_RANGE, self, EYE_HEIGHT_FRACTION))
     {
         setAiState(JimAiState::CHASE);
@@ -96,6 +97,6 @@ void Jim::runAiState(WorldContext &wrl, float dt)
     {
         case JimAiState::IDLE: break;
         case JimAiState::CHASE: AiFunction::chasePlayer(wrl, self, SPEED, m_col, dt); break;
-        case JimAiState::ATTACK: break;
+        case JimAiState::ATTACK: tryAttack(wrl); break;
     }
 }
