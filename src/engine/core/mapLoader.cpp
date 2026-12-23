@@ -60,6 +60,27 @@ MapLoader::MapLoader(const std::string &filename)
     }
 }
 
+void MapLoader::setMap(const std::string &filename)
+{
+    std::ifstream file(filename);
+    if (file.is_open())
+    {
+        std::stringstream buf;
+
+        buf << file.rdbuf();
+
+        mapData = buf.str();
+
+        file.close();
+    }
+    else
+    {
+        std::cerr << "Couldn't open " << filename << ".\n";
+        std::cout << "Map will not load\n";
+        mapData = "";
+    }
+}
+
 Map MapLoader::read()
 {
     if (mapData.length() <= 0)

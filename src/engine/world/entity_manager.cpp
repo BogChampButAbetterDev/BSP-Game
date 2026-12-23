@@ -50,6 +50,16 @@ Actor *EntityManager::spawnDecal(const std::string &name, ResourceManager &res, 
     return actorRaw;
 }
 
+void EntityManager::setWalls(std::vector<Wall> &p_walls)
+{
+    walls = &p_walls;
+}
+
+void EntityManager::setAnims(const AnimLibrary &p_lib)
+{
+    anims = &p_lib;
+}
+
 void EntityManager::updateEntities(float dt, const AnimLibrary &anims, WorldContext& world)
 {
     m_sprites.clear();

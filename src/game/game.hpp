@@ -11,6 +11,7 @@
 #include "engine/world/entity_manager.hpp"
 #include "engine/world/world.hpp"
 
+#include "engine/core/sceneManager.hpp"
 #include "actors/actor_jim.hpp"
 
 #include "engine/bsp/bsp_build.hpp"
@@ -47,18 +48,10 @@ private:
     float delta = 0.0f; 
 
     ResourceManager m_resource;
-    EntityManager m_entities;
 
     DebugTraceBuffer m_debugTraces;
     
-    Player m_play;
-
-    MapLoader m_ml;
-    Map m_map;
-
-    WorldContext m_worldCtx;
-    CollisionWorld m_world;
-    RayWorld m_rayWorld;
+    SceneManager m_scenes;
 
     GAME_STATE m_state = GAME_STATE::NONE;
 

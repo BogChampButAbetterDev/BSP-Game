@@ -59,6 +59,8 @@ void Player::fireTrace()
 {
     if (!m_rayWorld) return;
 
+    if (m_eMan == nullptr) LOG("eMan is nullptr when firing trace");
+
     Ray ray { TRACE_MAX_DIST, m_cam->getLookDir(), m_cam->getPos() };
     RayHit best = m_rayWorld->castRay(ray);
 

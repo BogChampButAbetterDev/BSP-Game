@@ -24,6 +24,8 @@ public:
     MapLoader() {}
     MapLoader(const std::string& filename);
 
+    void setMap(const std::string& filename);
+
     Map read();
 
 private:

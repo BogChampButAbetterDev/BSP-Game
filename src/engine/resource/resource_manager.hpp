@@ -27,6 +27,12 @@ public:
     int wallTexSize() const { return (int)m_wallTexts.size(); }
     int spriteTexSize() const { return (int)m_spriteTexts.size(); }
 
+    void clearTexCache() 
+    {
+        m_wallTexts.clear();
+        m_spriteTexts.clear();
+    }
+
     Texture m_defTex, m_defFloor, m_defCeil;
 
 private:

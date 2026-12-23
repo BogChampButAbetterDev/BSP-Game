@@ -6,6 +6,9 @@
 #include "renderer/decal_renderer.hpp"
 #include "engine/core/wall_decal.hpp"
 
+#include "engine/core/scene.hpp"
+#include "engine/core/sceneManager.hpp"
+
 bool Game::init()
 {
     if (!Platform::init()) { return false; }
@@ -32,82 +35,15 @@ bool Game::init()
 
 void Game::run()
 {
-    m_ml = MapLoader("maps/doors.lvl");
-    m_map = m_ml.read();
-    m_resource.loadSky(m_map.skyPaths);
-    for (const std::string& p : m_map.texturePaths)
-        m_resource.loadWallTexture(p);
-
-    m_map.tree = buildBSP(m_map.walls);
-
-    m_entities = EntityManager(m_map.walls, m_resource.getAnims());
-
-    m_play = Player({0, 0, 0}, m_sdlren, m_debugTraces, &m_entities, &m_resource);
-
-    m_world = CollisionWorld(&m_map.tree, &m_map.sectors);
-    m_play.setWorld(&m_world);
-    m_rayWorld.init(&m_map.walls, &m_map.sectors, &m_world);
-    m_play.setRayWorld(&m_rayWorld);
-
-    m_map.onLoad(m_play.getCam());
-    m_play.snapToFloor();
- 
-    m_worldCtx.map = &m_map;
-    m_worldCtx.collision = &m_world;
-    m_worldCtx.rays = &m_rayWorld;
-    m_worldCtx.entities = &m_entities;
-    m_worldCtx.player = &m_play;
+    m_scenes = SceneManager(&m_resource, m_sdlren, &m_ren, &m_debugTraces);
+    m_scenes.loadScene("maps/Highlands.lvl");
 
     DirectionalLight light =
     {
         .dir = {0.8f, 0.3f, 0.5f}
     };
     m_ren.setLight(light);
-
-    m_ren.getBuf().setActiveCamera(&m_play.getCam());
-
-    m_entities.registerType<Jim>(JIM_FACTORY);
-    m_entities.registerType<NerdFace>(NERD_FACTORY);
-    m_entities.registerType<FireProjectile>(FIRE_PROJECTILE_FACTORY);
-    m_entities.registerType<Door>(DOOR_FACTORY);
-
-    for (const EntitySpawn& e : m_map.entities)
-    {
-        if (!m_entities.spawn(e.name, m_resource, e.pos))
-            std::cerr << "Unknown entity name: " << e.name;
-    }
-
-    for (const DoorSpawn& d : m_map.doors)
-    {
-        int slot = m_map.slotOfSector(d.sectorId);
-        if (slot < 0) continue;
-        Vector2 c = m_map.sectorCenter(slot);
-        Vector3 pos = {c.x, m_map.sectors[slot].floorHt, c.y};
-
-        Door* door = dynamic_cast<Door*>(m_entities.spawn(DOOR_FACTORY, m_resource, pos));
-        if (!door) 
-        {
-            std::cerr << "Failed door spawn. " << d.sectorId << "\n";
-            continue;
-        }
-        door->configure(d);
-        door->completeSetup(&m_map);
-
-        m_entities.doorBySector[slot] = door->self.id;
-    }
-
-    for (const DecalSpawn& d : m_map.decalSpawns)
-    {
-        Actor* a = m_entities.spawnDecal(d.name, m_resource, d.decal);
-        if (!a)
-            std::cerr << "Unknown entity type in map: " << d.name << "\n";
-        else
-            a->doorSectorTarget = m_map.slotOfSector(d.doorId);
-    }
-
-    LOG(m_map.decals.size());
-    for (Decal& d : m_map.decals)
-        d.texId = m_resource.loadSpriteTexture(d.texPath);
+    m_ren.getBuf().setActiveCamera(&m_scenes.getCurrentSceneCtx()->player.getCam());
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
@@ -142,8 +78,10 @@ void Game::run()
 
         pollEvents(); 
 
-        m_entities.updateEntities(delta, m_resource.getAnims(), m_worldCtx);
-        m_play.update(delta);
+        Scene* scene = m_scenes.getCurrentSceneCtx();
+        const Map& map = scene->map;
+
+        m_scenes.updateScene(delta);
 
         if constexpr (IS_DEBUG) m_debugTraces.update(delta);
 
@@ -154,21 +92,21 @@ void Game::run()
 
         if constexpr (IS_DEBUG)
         {
-            m_ren.renderWorld(m_map, m_resource);
-            DecalRenderer::render(m_ren.getBuf(), m_entities.getAllDecals(), m_map, m_resource, light);
-            m_ren.renderAllSprites(m_map, m_resource, m_entities.getAllSprites());
+            m_ren.renderWorld(map, m_resource);
+            DecalRenderer::render(m_ren.getBuf(), scene->entities.getAllDecals(), map, m_resource, light);
+            m_ren.renderAllSprites(map, m_resource, scene->entities.getAllSprites());
             m_ren.renderTraces(m_debugTraces.traces());
         }
         else
         {
-            m_ren.renderWorld(m_map, m_resource);
-            DecalRenderer::render(m_ren.getBuf(), m_entities.getAllDecals(), m_map, m_resource, light);
-            m_ren.renderAllSprites(m_map, m_resource, m_entities.getAllSprites());
+            m_ren.renderWorld(map, m_resource);
+            DecalRenderer::render(m_ren.getBuf(), scene->entities.getAllDecals(), map, m_resource, light);
+            m_ren.renderAllSprites(map, m_resource, scene->entities.getAllSprites());
         }
 
         m_ren.end();
 
-        m_play.render();
+        m_scenes.getCurrentSceneCtx()->player.render();
 
         SDL_RenderPresent(m_sdlren);
     }
@@ -191,18 +129,18 @@ void Game::pollEvents()
         }
         if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_1))
         {
-            m_state = GAME_STATE::PLAY_DEBUG;
+            m_scenes.requestSceneChange("maps/doors.lvl");
         }
         if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_2))
         {
-            m_state = GAME_STATE::DEBUG;
+            m_scenes.requestSceneChange("maps/Highlands.lvl");
         }
-        if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_3))
+        if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_R))
         {
-            m_state = GAME_STATE::PLAY;
+            m_scenes.requestSceneReload();
         }
 
-        pollInput(event, &m_play.getCam().in);
+        pollInput(event, &m_scenes.getCurrentSceneCtx()->player.getCam().in);
     }
 }
 

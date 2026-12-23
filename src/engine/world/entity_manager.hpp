@@ -52,6 +52,9 @@ public: // engine level functionality
     Actor* spawn(const std::string& name, ResourceManager& res, Vector3 pos);
     Actor* spawnDecal(const std::string& name, ResourceManager& res, const Decal& placement);
 
+    void setWalls(std::vector<Wall>& p_walls);
+    void setAnims(const AnimLibrary& p_lib);
+
     void updateEntities(float dt, const AnimLibrary& anims, WorldContext& world);
 
     template <std::invocable<const Entity&> Visitor>
@@ -61,8 +64,8 @@ public: // engine level functionality
             if (actor->self.alive) visit(actor->self);
     }
 
-    std::vector<Wall>* walls;
-    const AnimLibrary* anims; 
+    std::vector<Wall>* walls = nullptr;
+    const AnimLibrary* anims = nullptr; 
 
     std::unordered_map<int, int> doorBySector;
 
