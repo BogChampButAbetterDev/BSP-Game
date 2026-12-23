@@ -32,6 +32,8 @@ public:
     virtual ~Actor() = default;
 
     Entity self;
+
+    int doorSectorTarget = -1;
 };
 
 class DecalActor : public Actor

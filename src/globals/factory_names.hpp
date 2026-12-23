@@ -6,3 +6,4 @@
 constexpr std::string JIM_FACTORY = "jimFactory";
 constexpr std::string FIRE_PROJECTILE_FACTORY = "fireFactory";
 constexpr std::string NERD_FACTORY = "nerdFactory";
+constexpr std::string DOOR_FACTORY = "doorFactory";

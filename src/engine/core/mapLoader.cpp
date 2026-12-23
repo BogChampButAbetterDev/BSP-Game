@@ -67,6 +67,7 @@ Map MapLoader::read()
     int currentTexture = -1; // -1 = no TEXTURE line seen yet (flat color)
 
     Map out;
+    std::vector<int> doorSectorIds;
 
     for (size_t i = 0; i < mapData.length(); i++)
     {
@@ -158,6 +159,27 @@ Map MapLoader::read()
                 e.pos = {x, y, z};
                 out.entities.push_back(e);
             }
+            else if (word == "DOOR")
+            {
+                m_parseState = ParseState::None;
+                m_pendingNumbers.clear();
+
+                size_t lineStart = i;
+                while (i < mapData.length() && mapData[i] != '\n' && mapData[i] != '\r')
+                    i++;
+
+                std::istringstream line(mapData.substr(lineStart, i - lineStart));
+                DoorSpawn d;
+                if (!(line >> d.sectorId >> d.trigger >> d.speed >> d.hold)
+                    || d.trigger < 0 || d.trigger > 1000)
+                {
+                    std::cerr << "Map parse failure: bad DOOR line: [" << line.str() << "]\n";
+                    return {};
+                }
+                if (!(line >> d.item))
+                    d.item = "none";
+                out.doors.push_back(d);
+            }
             else if (word == "DECAL")
             {
                 m_parseState = ParseState::None;
@@ -214,6 +236,10 @@ Map MapLoader::read()
                     return {};
                 }
                 ds.decal.onBackside = (side != 0);
+
+                line >> std::ws;
+                if (std::isdigit(line.peek()))
+                    line >> ds.doorId;
 
                 // texture is optional: the actor can pick its own in init()
                 std::getline(line, ds.decal.texPath);
@@ -370,6 +396,22 @@ Map MapLoader::read()
             continue;
         }
         k++;
+    }
+
+    for (int id : doorSectorIds)
+    {
+        int slot = out.slotOfSector(id);
+        if (slot < 0)
+        {
+            std::cerr << "DOOR: unknown sector " << id << ", skipping\n";
+            continue;
+        }
+        Vector2 c = out.sectorCenter(slot);
+
+        EntitySpawn e;
+        e.name = "door"; // must match your registerType name
+        e.pos = {c.x, out.sectors[slot].floorHt, c.y};
+        out.entities.push_back(e);
     }
 
     return out;

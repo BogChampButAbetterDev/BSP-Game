@@ -4,6 +4,8 @@
 #include "globals/factory_names.hpp"
 #include "game/actors/actor_fire_projectile.hpp"
 
+#include "engine/math/geometry.hpp"
+
 static constexpr float GRAVITY              = 25.0f;
 static constexpr float STEP_UP_SPEED        = 15.0f;
 static constexpr float JUMP_STRENGTH        = 8.0f;
@@ -70,12 +72,22 @@ void Player::fireTrace()
         best.type = HitType::ENTITY;
         best.point = ray.origin + ray.dir * entity.t;
     }
-    else if (best.type == HitType::WALL)
+    else if (best.type == HitType::WALL && best.wall >= 0)
     {
         DecalRayHit decal = m_eMan->raycastDecal(ray, best, *m_eMan->walls, *m_eMan->anims);
         if (decal.id >= 0)
         {
             m_eMan->interact(decal.id);
+        }  
+        else
+        {
+            const Wall& w = (*m_eMan->walls)[best.wall];
+            for (int s : { w.frontSect, w.backSect })
+            {
+                auto it = m_eMan->doorBySector.find(s);
+                if (it != m_eMan->doorBySector.end())
+                    m_eMan->interact(it->second);
+            }
         }
     }
 

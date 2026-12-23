@@ -1,0 +1,77 @@
+MAP DoorTest
+
+PLAYER 0 0.5 3.5
+
+
+DECALENTITY nerdFactory 17 0 0.82837 1.5 2 2 6 assets/decals/Nerd.png
+SECTOR 0 0 5 0.8 5 0
+SECTOR 1 0 5 0.8 6 0
+SECTOR 2 0 5 0.8 6 0
+SECTOR 3 0 5 0.8 6 0
+SECTOR 4 0 6.1 0.8 7 0
+SECTOR 5 0 5 0.8 4 4
+SECTOR 6 0 5 0.8 5 0
+DOOR 2 3 10 -1 none
+DOOR 3 2 10 -1 none
+SKY 4
+DOOR 6 8 10 -1 none
+SKYFACE assets/skies/blink/right.png
+SKYFACE assets/skies/blink/left.png
+SKYFACE assets/skies/blink/top.png
+SKYFACE assets/skies/blink/bottom.png
+SKYFACE assets/skies/blink/front.png
+SKYFACE assets/skies/blink/back.png
+
+TEXTURE assets/textures/MossRock.png
+WALL -10 -6 9.5 -6 0 -1
+WALL 9.5 -6 9.5 13.5 0 -1
+WALL 9.5 13.5 4 13.5 0 -1
+WALL -4.5 13.5 -10 13.5 0 -1
+WALL -10 13.5 -10 -6 0 -1
+WALL 4 13.5 -4.5 13.5 0 2
+WALL 4 13.5 4 14 2 -1
+WALL -4.5 14 -4.5 13.5 2 -1
+WALL 4 14 -4.5 14 2 1
+WALL 4 14 4 24 1 -1
+WALL -4.5 24 -4.5 14 1 -1
+
+TEXTURE assets/Textures/Wireframe.png
+WALL 4 24 4 24.5 3 -1
+WALL -4.5 24.5 -4.5 24 3 -1
+
+TEXTURE assets/Textures/BetterGrassSide.png
+WALL 42 51 -12 51 4 -1
+WALL -12 51 -12 24.5 4 -1
+
+TEXTURE assets/textures/MossRock.png
+WALL 4 24 -4.5 24 1 3
+
+TEXTURE assets/Textures/BetterGrassSide.png
+WALL -12 24.5 -4.5 24.5 4 -1
+WALL 4 24.5 42 24.5 4 -1
+
+TEXTURE assets/Textures/Wireframe.png
+WALL 4 24.5 -4.5 24.5 3 4
+
+TEXTURE assets/Textures/Rock 3.png
+WALL 42.5 26 73.5 26 5 -1
+WALL 73.5 26 73.5 48.5 5 -1
+WALL 73.5 48.5 42.5 48.5 5 -1
+WALL 42 26 42.5 26 6 -1
+WALL 42.5 48.5 42 48.5 6 -1
+
+TEXTURE assets/Textures/BetterGrassSide.png
+WALL 42 24.5 42 26 4 -1
+WALL 42 48.5 42 51 4 -1
+
+TEXTURE assets/Textures/Wireframe.png
+WALL 42 26 42 48.5 4 6
+
+TEXTURE assets/Textures/Rock 2.png
+WALL 42.5 48.5 42.5 26 5 6
+
+TEXTURE assets/textures/Grass.png
+
+TEXTURE assets/textures/Grass 2.png
+
+TEXTURE assets/Textures/Grass.png

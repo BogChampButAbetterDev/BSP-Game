@@ -14,9 +14,20 @@ struct EntitySpawn
     Vector3 pos;
 };
 
+struct DoorSpawn
+{
+    int sectorId;
+    int trigger;
+    float speed;
+    std::string item;
+
+    float hold = -1.0f;
+};
+
 struct DecalSpawn
 {
     std::string name; 
+    int doorId = -1;
     Decal decal;
 };
 
@@ -29,6 +40,7 @@ struct Map
     std::vector<Sector> sectors;
 
     std::vector<EntitySpawn> entities;
+    std::vector<DoorSpawn> doors;
     std::vector<Decal> decals; // static decals non actors;
     std::vector<DecalSpawn> decalSpawns;
 
@@ -82,6 +94,24 @@ struct Map
             if (w.backSect  == s) inside = !inside;
         }
         return inside;
+    }
+
+    Vector2 sectorCenter(int slot) const
+    {
+        float x0 = 1e30f, x1 = -1e30f, z0 = 1e30f, z1 = -1e30f;
+        bool any = false;
+
+        for (const Wall& w : walls)
+        {
+            if (w.frontSect != slot && w.backSect != slot) continue;
+            for (Vector2 p : { w.line.start, w.line.end })
+            {
+                x0 = std::min(x0, p.x); x1 = std::max(x1, p.x);
+                z0 = std::min(z0, p.y); z1 = std::max(z1, p.y);
+                any = true;
+            }
+        }
+        return any ? Vector2{ (x0 + x1) * 0.5f, (z0 + z1) * 0.5f } : Vector2{};
     }
 
 private:

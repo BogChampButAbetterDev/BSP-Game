@@ -1,4 +1,6 @@
 #include "entity_manager.hpp"
+#include "game/actors/actor_door.hpp"
+#include "engine/world/map.hpp"
 
 constexpr float RAY_EPSILON = 1e-8f;
 
@@ -14,9 +16,10 @@ Actor *EntityManager::spawn(const std::string &name, ResourceManager &res, Vecto
     if (fac == m_factories.end()) return nullptr;
 
     auto actor = fac->second();
-    if (actor->self.renderKind != RenderKind::SPRITE) return nullptr;
+    if (actor->self.renderKind == RenderKind::DECAL) return nullptr;
 
     actor->self.pos = pos;
+
     actor->init(res);
     actor->self.id = m_nextId++;
 
@@ -151,4 +154,18 @@ DecalRayHit EntityManager::raycastDecal(const Ray &ray, const RayHit &wallHit, c
         best.id = e.id;
     }
     return best;
+}
+
+void EntityManager::interact(int id)
+{
+    Actor* a = findActor(id);
+    if (!a) return;
+
+    a->onInteract();
+
+    auto it = doorBySector.find(a->doorSectorTarget);
+    if (it == doorBySector.end()) return;
+    
+    if (auto* door = dynamic_cast<Door*>(findActor(it->second)))
+        door->tryOpen(TriggerTypes::SWITCH);
 }

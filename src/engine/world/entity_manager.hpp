@@ -64,6 +64,8 @@ public: // engine level functionality
     std::vector<Wall>* walls;
     const AnimLibrary* anims; 
 
+    std::unordered_map<int, int> doorBySector;
+
 private:
     void removeDead()
     {
@@ -79,7 +81,7 @@ public: // game functionality
     EntityRayHit raycast(const Ray& ray, float maxT, int ignoreEntityId = -1) const;
     DecalRayHit raycastDecal(const Ray& ray, const RayHit& wallHit, const std::vector<Wall>& walls, const AnimLibrary& anims) const;
 
-    void interact(int id) { if (Actor* a = findActor(id)) a->onInteract(); }
+    void interact(int id);
     void damage(int id, float amount) 
     { 
         if (Actor* a = findActor(id)) 

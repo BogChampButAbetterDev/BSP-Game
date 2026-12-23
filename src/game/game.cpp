@@ -1,6 +1,7 @@
 #include "game.hpp"
 #include "actors/actor_nerdFace_test.hpp"
 #include "actors/actor_fire_projectile.hpp"
+#include "actors/actor_door.hpp"
 #include "globals/factory_names.hpp"
 #include "renderer/decal_renderer.hpp"
 #include "engine/core/wall_decal.hpp"
@@ -31,7 +32,7 @@ bool Game::init()
 
 void Game::run()
 {
-    m_ml = MapLoader("maps/Highlands.lvl");
+    m_ml = MapLoader("maps/doors.lvl");
     m_map = m_ml.read();
     m_resource.loadSky(m_map.skyPaths);
     for (const std::string& p : m_map.texturePaths)
@@ -68,19 +69,40 @@ void Game::run()
     m_entities.registerType<Jim>(JIM_FACTORY);
     m_entities.registerType<NerdFace>(NERD_FACTORY);
     m_entities.registerType<FireProjectile>(FIRE_PROJECTILE_FACTORY);
+    m_entities.registerType<Door>(DOOR_FACTORY);
 
     for (const EntitySpawn& e : m_map.entities)
     {
         if (!m_entities.spawn(e.name, m_resource, e.pos))
-            std::cerr << "Unknown entity type in map: " << e.name << "\n";
+            std::cerr << "Unknown entity name: " << e.name;
+    }
+
+    for (const DoorSpawn& d : m_map.doors)
+    {
+        int slot = m_map.slotOfSector(d.sectorId);
+        if (slot < 0) continue;
+        Vector2 c = m_map.sectorCenter(slot);
+        Vector3 pos = {c.x, m_map.sectors[slot].floorHt, c.y};
+
+        Door* door = dynamic_cast<Door*>(m_entities.spawn(DOOR_FACTORY, m_resource, pos));
+        if (!door) 
+        {
+            std::cerr << "Failed door spawn. " << d.sectorId << "\n";
+            continue;
+        }
+        door->configure(d);
+        door->completeSetup(&m_map);
+
+        m_entities.doorBySector[slot] = door->self.id;
     }
 
     for (const DecalSpawn& d : m_map.decalSpawns)
     {
-        std::cerr << "spawn u=" << d.decal.u << "\n";
-        if (!m_entities.spawnDecal(d.name, m_resource, d.decal))
+        Actor* a = m_entities.spawnDecal(d.name, m_resource, d.decal);
+        if (!a)
             std::cerr << "Unknown entity type in map: " << d.name << "\n";
-        std::cerr << "after spawn spawn u=" << d.decal.u << "\n";
+        else
+            a->doorSectorTarget = m_map.slotOfSector(d.doorId);
     }
 
     LOG(m_map.decals.size());
