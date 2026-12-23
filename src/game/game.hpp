@@ -14,6 +14,8 @@
 #include "engine/core/sceneManager.hpp"
 #include "actors/actor_jim.hpp"
 
+#include "renderer/text_renderer.hpp"
+
 #include "engine/bsp/bsp_build.hpp"
 
 #include "globals/build_info.hpp"
@@ -52,6 +54,8 @@ private:
     DebugTraceBuffer m_debugTraces;
     
     SceneManager m_scenes;
+
+    TextRender m_textRen;
 
     GAME_STATE m_state = GAME_STATE::NONE;
 

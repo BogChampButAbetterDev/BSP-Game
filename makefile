@@ -1,6 +1,7 @@
 CXX = clang++
 WINDRES = windres
-BASE_CXXFLAGS = -Wall -std=c++20 -MMD -MP -I./src -I/ucrt64/include/SDL3
+BASE_CXXFLAGS = -Wall -std=c++20 -MMD -MP -I./src -I/ucrt64/include -I/ucrt64/include/SDL3
+LDFLAGS_COMMON = -L/ucrt64/lib
 
 # Debug build flags (default)
 CXXFLAGS = $(BASE_CXXFLAGS) -g -O2
@@ -10,7 +11,7 @@ RELEASE_CXXFLAGS = $(BASE_CXXFLAGS) -O3 -DNDEBUG
 
 # Profile build flags
 PROFILE_CXXFLAGS = $(BASE_CXXFLAGS) -g -gcodeview -O2
-PROFILE_LDFLAGS = -fuse-ld=lld -Wl,--pdb=
+PROFILE_LDFLAGS = $(LDFLAGS_COMMON) -fuse-ld=lld -Wl,--pdb=
 
 RC = game.rc
 RES_OBJ = obj/game_res.o
@@ -65,7 +66,7 @@ all: $(TARGET)
 
 $(TARGET): $(OBJ) $(RES_OBJ)
 	mkdir -p bin
-	$(CXX) $(CXXFLAGS) $(OBJ) $(RES_OBJ) -o $(TARGET) $(LIBS) -mconsole
+	$(CXX) $(CXXFLAGS) $(LDFLAGS_COMMON) $(OBJ) $(RES_OBJ) -o $(TARGET) $(LIBS) -mconsole
 
 obj/%.o: src/%.cpp
 	mkdir -p $(dir $@)
@@ -79,7 +80,7 @@ release: $(RELEASE_TARGET)
 
 $(RELEASE_TARGET): $(RELEASE_OBJ) $(RES_OBJ)
 	mkdir -p $(RELEASE_DIR)
-	$(CXX) $(RELEASE_CXXFLAGS) -s $(RELEASE_OBJ) $(RES_OBJ) -o $(RELEASE_TARGET) $(LIBS) -mwindows
+	$(CXX) $(RELEASE_CXXFLAGS) $(LDFLAGS_COMMON) -s $(RELEASE_OBJ) $(RES_OBJ) -o $(RELEASE_TARGET) $(LIBS) -mwindows
 
 obj_release/%.o: src/%.cpp
 	mkdir -p $(dir $@)
@@ -93,7 +94,7 @@ demo: $(DEMO_TARGET)
 
 $(DEMO_TARGET): $(DEMO_OBJ) $(RES_OBJ)
 	mkdir -p $(DEMO_DIR)
-	$(CXX) $(RELEASE_CXXFLAGS) -DDEMO_BUILD -s $(DEMO_OBJ) $(RES_OBJ) -o $(DEMO_TARGET) $(LIBS) -mwindows
+	$(CXX) $(RELEASE_CXXFLAGS) $(LDFLAGS_COMMON) -DDEMO_BUILD -s $(DEMO_OBJ) $(RES_OBJ) -o $(DEMO_TARGET) $(LIBS) -mwindows
 
 obj_demo/%.o: src/%.cpp
 	mkdir -p $(dir $@)

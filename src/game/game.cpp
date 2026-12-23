@@ -28,6 +28,8 @@ bool Game::init()
 
     m_ren = Renderer(m_sdlren);
 
+    m_textRen.init();
+
     lastTime = SDL_GetTicks();
 
     return true;
@@ -50,6 +52,28 @@ void Game::run()
     char title_buf[64];
 
     m_state = GAME_STATE::PLAY;
+
+    SDL_FRect dst{400.0f, 300.0f, 200.0f, 50.0f};
+
+    TextLabel test;
+    test.size = 64.0f;
+    test.text = "Hello World";
+    test.color = {255, 255, 255, 255};
+    test.outlinePx = 10.0f;
+    test.dst = dst;
+
+    if (!m_textRen.setFont("assets/fonts/CannedPixels.ttf", test.size, test))
+        std::cerr << "error setting font\n";
+
+    m_textRen.setTexture(m_sdlren, test);
+    if (test.tex)
+    {
+        float w = 0.0f, h = 0.0f;
+        SDL_GetTextureSize(test.tex, &w, &h);
+        dst.w = w;
+        dst.h = h;
+    }
+    m_textRen.addLabel(test);
 
     if constexpr (IS_DEMO)
         SDL_SetWindowTitle(m_win, "Wizard Detective - DEMO");
@@ -107,6 +131,8 @@ void Game::run()
         m_ren.end();
 
         m_scenes.getCurrentSceneCtx()->player.render();
+
+        m_textRen.render(m_sdlren);
 
         SDL_RenderPresent(m_sdlren);
     }
