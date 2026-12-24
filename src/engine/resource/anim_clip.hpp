@@ -32,6 +32,8 @@ struct AnimPlayer
     void reset() { frame = 0; timer = 0.0f; }
     bool finished(const AnimationClip& c) const { return !c.loops && frame >= ((int)c.frames.size() - 1); }
 
+    bool reachedFrame(int frameNum) const { return frame >= frameNum; }
+
     void update(const AnimationClip& c, float delta)
     {
         if (c.frames.empty() || c.frameTime <= 0.0f) return;

@@ -11,6 +11,8 @@ constexpr float FIRE_PER_PIXEL_SIZE = 0.1f;
 constexpr float FIRE_SPEED = 25.0f; 
 constexpr float FIRE_DAMAGE_AMOUNT = 10.0f;
 
+constexpr int PLAYER_OWNED = -1;
+
 constexpr float EXPLOSION_WALL_OFFSET = 0.5f; // if an explosion happens in a wall, move away from it a bit so the animation is visible
 
 // make the animations the same for all instances of this class
@@ -24,7 +26,7 @@ public:
     void update(float dt, WorldContext& worldCtx) override;
 
     int ownerId = -1;
-    float damageRadius = 5.0f;
+    float damageRadius = 2.0f;
     float damageRateTime = 0.5f;
     float lifetime = 5.0f;
 

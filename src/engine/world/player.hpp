@@ -28,6 +28,8 @@ public:
     void setRayWorld(const RayWorld* r)    { m_rayWorld = r; }
     void setDebugTraces(DebugTraceBuffer* b) { m_debugTraces = b; }
 
+    float getColRad() { return m_col.radius; }
+
     void update(float delta);
     void render();
 

@@ -53,27 +53,28 @@ void Game::run()
 
     m_state = GAME_STATE::PLAY;
 
-    SDL_FRect dst{400.0f, 300.0f, 200.0f, 50.0f};
+    SDL_FRect dst{400.0f, 300.0f, 400.0f, 250.0f};
 
-    TextLabel test;
-    test.size = 64.0f;
-    test.text = "Hello World";
-    test.color = {255, 255, 255, 255};
-    test.outlinePx = 10.0f;
-    test.dst = dst;
+    TextLabel gameOver;
+    gameOver.size = 64.0f;
+    gameOver.text = "Game Over";
+    gameOver.color = {255, 0, 0, 255};
+    gameOver.outlinePx = 10.0f;
+    gameOver.hide = true;
+    gameOver.dst = dst;
 
-    if (!m_textRen.setFont("assets/fonts/CannedPixels.ttf", test.size, test))
+    if (!m_textRen.setFont("assets/fonts/CannedPixels.ttf", gameOver.size, gameOver))
         std::cerr << "error setting font\n";
 
-    m_textRen.setTexture(m_sdlren, test);
-    if (test.tex)
+    m_textRen.setTexture(m_sdlren, gameOver);
+    if (gameOver.tex)
     {
         float w = 0.0f, h = 0.0f;
-        SDL_GetTextureSize(test.tex, &w, &h);
+        SDL_GetTextureSize(gameOver.tex, &w, &h);
         dst.w = w;
         dst.h = h;
     }
-    m_textRen.addLabel(test);
+    m_textRen.addLabel(gameOver);
 
     if constexpr (IS_DEMO)
         SDL_SetWindowTitle(m_win, "Wizard Detective - DEMO");
@@ -153,19 +154,22 @@ void Game::pollEvents()
         {
             m_running = false;
         }
-        if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_1))
-        {
-            m_scenes.requestSceneChange("maps/doors.lvl");
-        }
-        if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_2))
-        {
-            m_scenes.requestSceneChange("maps/Highlands.lvl");
-        }
-        if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_R))
-        {
-            m_scenes.requestSceneReload();
-        }
 
+        if constexpr (IS_DEBUG)
+        {
+            if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_1))
+            {
+                m_scenes.requestSceneChange("maps/doors.lvl");
+            }
+            if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_2))
+            {
+                m_scenes.requestSceneChange("maps/Highlands.lvl");
+            }
+            if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_R))
+            {
+                m_scenes.requestSceneReload();
+            }
+        }
         pollInput(event, &m_scenes.getCurrentSceneCtx()->player.getCam().in);
     }
 }

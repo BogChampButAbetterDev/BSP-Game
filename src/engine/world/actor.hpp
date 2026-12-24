@@ -3,6 +3,8 @@
 #include "world.hpp"
 #include "entity.hpp"
 
+class EntityManager;
+
 class Actor
 {
 public:

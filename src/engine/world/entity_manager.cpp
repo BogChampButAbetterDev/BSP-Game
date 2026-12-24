@@ -65,8 +65,9 @@ void EntityManager::updateEntities(float dt, const AnimLibrary &anims, WorldCont
     m_sprites.clear();
     m_decals.clear();
 
-    for (auto& actor : m_gameObjects)
+    for (int i = 0; i < m_gameObjects.size(); i++)
     {
+        Actor* actor = m_gameObjects[i].get();
         actor->update(dt, world);
         Entity& currentEntity = actor->self;
         if (!currentEntity.alive) continue;

@@ -1,6 +1,7 @@
 #include "actor_fire_projectile.hpp"
 #include "engine/world/entity_manager.hpp"
 #include "engine/core/raycast.hpp"
+#include "engine/world/player.hpp"
 
 void FireProjectile::init(ResourceManager &res)
 {
@@ -13,6 +14,8 @@ void FireProjectile::init(ResourceManager &res)
     self.sprite.width = 2.0f;
 
     self.sprite.perPixelQuadSize = FIRE_PER_PIXEL_SIZE;
+
+    self.solid = false;
 
     // offset anchor to center I suppose we can use a magic 0.5 here
     self.pos.y -= self.sprite.height * 0.5;
@@ -85,9 +88,12 @@ void FireProjectile::explode(WorldContext &ctx)
     const float projBottom = self.pos.y;
     const float projTop = self.pos.y + projHeight;
 
+    if (ownerId != PLAYER_OWNED && (ctx.player->getCam().getPos() - self.pos).length() <= damageRadius)
+        ctx.player->takeDamage(FIRE_DAMAGE_AMOUNT);
+
     ctx.entities->forLivingEntities([&](const Entity &other)
     {
-        if (other.id == ownerId || other.id == self.id) return;
+        if (!other.solid || other.id == ownerId || other.id == self.id) return;
 
         const float otherBottom = other.pos.y;
         const float otherTop = other.pos.y + other.height;
@@ -116,10 +122,22 @@ bool FireProjectile::touchingEntity(WorldContext &ctx, const Vector3 &pos)
     const float projRadius = 0.5f; // check closer radius for aplplying damage on direct hit
 
     bool touching = false;
+    if (ownerId != PLAYER_OWNED)
+    {
+        Vector3 playerPos = ctx.player->getCam().getPos();
+        float distX = playerPos.x - pos.x;
+        float distZ = playerPos.z - pos.z;
+        float rad = ctx.player->getColRad() + projRadius;
+        bool overlapY = projBottom <= playerPos.y && projTop >= playerPos.y - ctx.player->getCam().getEyeHeight();
+        if ((distX * distX + distZ * distZ <= rad * rad) && overlapY) 
+        {
+            return true;
+        }
+    }
     ctx.entities->forLivingEntities([&](const Entity &other)
     {
         if (touching) return;
-        if (other.id == ownerId || other.id == self.id) return;
+        if (!other.solid || other.id == ownerId || other.id == self.id) return;
         //if (other.renderKind == RenderKind::DECAL)
 
         float dx = other.pos.x - pos.x;
