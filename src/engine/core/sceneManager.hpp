@@ -11,6 +11,7 @@
 
 struct Scene;
 class Renderer;
+class TextRender;
 
 enum class SceneStates
 {
@@ -27,9 +28,9 @@ public:
     ~SceneManager();
     SceneManager& operator=(SceneManager&&) noexcept;
 
-    SceneManager(ResourceManager* res, SDL_Renderer* sdl, Renderer* ren, DebugTraceBuffer* dbg);
+    SceneManager(ResourceManager *res, SDL_Renderer* sdl, Renderer* ren, DebugTraceBuffer* dbg, TextRender* textRen, int playerHUDId);
 
-    void loadScene(const std::string& mapName);
+    void loadScene(const std::string &mapName);
     void updateScene(float dt);
 
     void requestSceneChange(const std::string newName);
@@ -45,8 +46,11 @@ private:
     SDL_Renderer* m_SDLren = nullptr;
     DebugTraceBuffer* m_debugTraces = nullptr;
     Renderer* m_ren = nullptr;
+    TextRender* m_tex = nullptr;
 
     std::string m_currentMapName = "";
 
     SceneStates m_state = SceneStates::NO_SCENE;
+
+    int m_pHudId = -1;
 };

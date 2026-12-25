@@ -6,6 +6,7 @@
 #include "game/actors/actor_fire_projectile.hpp"
 #include "game/actors/actor_jim.hpp"
 #include "game/actors/actor_nerdFace_test.hpp"
+#include "renderer/text_renderer.hpp"
 
 // hey i think im getting the hang of this c++ stuff :)
 void safeCode()
@@ -20,12 +21,14 @@ SceneManager::SceneManager() = default;
 SceneManager::~SceneManager() = default;
 SceneManager& SceneManager::operator=(SceneManager&&) noexcept = default;
 
-SceneManager::SceneManager(ResourceManager *res, SDL_Renderer* sdl, Renderer* ren, DebugTraceBuffer* dbg)
+SceneManager::SceneManager(ResourceManager *res, SDL_Renderer* sdl, Renderer* ren, DebugTraceBuffer* dbg, TextRender* textRen, int playerHUDId)
 {
     m_resource = res;
     m_SDLren = sdl;
     m_ren = ren;
     m_debugTraces = dbg;
+    m_tex = textRen;
+    m_pHudId = playerHUDId;
 }
 
 void SceneManager::loadScene(const std::string &mapName)
@@ -43,7 +46,8 @@ void SceneManager::loadScene(const std::string &mapName)
 
     m_currentScene->map.tree = buildBSP(m_currentScene->map.walls);
 
-    m_currentScene->player = Player({0, 0, 0}, m_SDLren, *m_debugTraces, &m_currentScene->entities, m_resource);
+    m_currentScene->player = Player({0, 0, 0}, m_SDLren, m_tex, *m_debugTraces, &m_currentScene->entities, m_resource, m_pHudId);
+
     m_currentScene->world = CollisionWorld(&m_currentScene->map.tree, &m_currentScene->map.sectors);
 
     m_currentScene->player.setWorld(&m_currentScene->world);

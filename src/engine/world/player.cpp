@@ -23,6 +23,12 @@ inline constexpr float CROSSHAIR_RENDER_SCALE   = 1.0f;
 inline constexpr float HAND_OVERHANG_RIGHT  = 32.5f;
 inline constexpr float HAND_OVERHANG_BOTTOM = 1.0f;
 
+inline constexpr float GMOV_TEXT_SIZE = 64.0f;
+inline constexpr float GMOV_MARGIN    = 24.0f;
+
+inline constexpr float GMOV_ANCHOR_X = GMOV_MARGIN;
+inline constexpr float GMOV_ANCHOR_Y = DEF_WIN_HEIGHT - GMOV_MARGIN - GMOV_TEXT_SIZE;
+
 inline constexpr float HAND_ANCHOR_X = DEF_WIN_WIDTH  + HAND_OVERHANG_RIGHT;
 inline constexpr float HAND_ANCHOR_Y = DEF_WIN_HEIGHT + HAND_OVERHANG_BOTTOM;
 
@@ -31,7 +37,7 @@ inline constexpr float CROSSHAIR_ANCHOR_Y = HALF_HT  - ((CROSSHAIR_FRAME.h * CRO
 
 static constexpr float TRACE_MAX_DIST = 100.0f;
 
-Player::Player(Vector3 pos, SDL_Renderer* ren, DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res)
+Player::Player(Vector3 pos, SDL_Renderer* ren, TextRender* texRen, DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res, int hudId)
 {
     m_cam = std::make_unique<Camera>(pos);
     m_ren = ren;
@@ -40,7 +46,13 @@ Player::Player(Vector3 pos, SDL_Renderer* ren, DebugTraceBuffer& traceBuf, Entit
     m_res = res;
     m_eMan = eMan;
 
+    m_textRen = texRen;
+
     initAnims();
+
+    m_health = m_currentMaxHealth;
+    m_healthHUDId = hudId;
+    updateHealthHUD();
 }
 
 void Player::snapToFloor()
@@ -55,11 +67,23 @@ void Player::snapToFloor()
     }
 }
 
+void Player::takeDamage(float amount)
+{
+    if (m_dead) return;
+    m_damageFlashTimer = 1.0f;
+
+    float newHealth = m_health - amount;
+    if (newHealth <= 0.0f)
+    {
+        m_dead = true;
+    }
+    m_health = newHealth;
+    updateHealthHUD();
+}
+
 void Player::fireTrace()
 {
     if (!m_rayWorld) return;
-
-    if (m_eMan == nullptr) LOG("eMan is nullptr when firing trace");
 
     Ray ray { TRACE_MAX_DIST, m_cam->getLookDir(), m_cam->getPos() };
     RayHit best = m_rayWorld->castRay(ray);
@@ -134,6 +158,19 @@ void Player::updateVertical(float delta)
     m_cam->m_pos.y = m_feetY + m_cam->getEyeHeight();
 }
 
+void Player::updateHealthHUD()
+{
+    if (!m_textRen) return;
+    TextLabel& hud = m_textRen->getLabel(m_healthHUDId);
+
+    hud.text = "HP: " + std::to_string(static_cast<int>(m_health));
+    m_textRen->updateText(hud, m_ren);
+
+    float w = 0.0f, h = 0.0f;
+    if (hud.tex) SDL_GetTextureSize(hud.tex, &w, &h);
+    hud.dst = { GMOV_ANCHOR_X, DEF_WIN_HEIGHT - GMOV_MARGIN - h, w, h };
+}
+
 void Player::update(float delta)
 {
     Camera* camPtr = m_cam.get();
@@ -165,6 +202,8 @@ void Player::update(float delta)
     float rate = m_grounded ? (hasInput ? GROUND_ACCEL_RATE : GROUND_DECEL_RATE) : (hasInput ? AIR_ACCEL_RATE : AIR_DECEL_RATE);
 
     m_vel = approach(m_vel, target, rate * delta);
+
+    m_damageFlashTimer = std::max(0.0f, m_damageFlashTimer - delta * 2.0f); 
 
     if (m_world)
     {

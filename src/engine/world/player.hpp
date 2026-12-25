@@ -8,6 +8,7 @@
 #include "engine/core/collision.hpp"
 #include "engine/core/raycast.hpp"
 #include "camera.hpp"
+#include "renderer/text_renderer.hpp"
 
 #include "engine/resource/animation.hpp"
 
@@ -20,25 +21,27 @@ class Player
 {
 public:
     Player() {}
-    Player(Vector3 pos, SDL_Renderer* SDLRen, DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res);
+    Player(Vector3 pos, SDL_Renderer* ren, TextRender* texRen, DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res, int hudId);
 
     Camera& getCam() const { return *m_cam; }
 
     void setWorld(const CollisionWorld* w) { m_world = w; }
     void setRayWorld(const RayWorld* r)    { m_rayWorld = r; }
     void setDebugTraces(DebugTraceBuffer* b) { m_debugTraces = b; }
+    void setHUDLabel(int id) { m_healthHUDId = id; }
+
+    float getDamageFlash() const { return m_damageFlashTimer; }
 
     float getColRad() { return m_col.radius; }
 
     void update(float delta);
     void render();
 
+    bool isDead() { return m_dead; }
+
     void snapToFloor();
 
-    void takeDamage(float amount)
-    {
-        std::cout << "player took " << amount << " points of damage\n";
-    }
+    void takeDamage(float amount);
 
 private:
     SDL_Renderer* m_ren = nullptr;
@@ -54,11 +57,22 @@ private:
 
     void updateVertical(float delta);
 
+    void updateHealthHUD();
+
+    TextRender* m_textRen = nullptr;
+    int m_healthHUDId = -1;
+    float m_currentMaxHealth = 20.0f;
+    float m_health = 0.0f;
+
+    float m_damageFlashTimer = 0.0f;
+
     float m_feetY = 0.0f;
     Vector2 m_vel = { 0.0f, 0.0f };
     float m_velY = 0.0f;
     bool  m_grounded = false;
     bool m_prevJump = false;
+
+    bool m_dead = false;
 
     void initAnims();
 

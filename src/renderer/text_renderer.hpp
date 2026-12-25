@@ -34,8 +34,11 @@ public:
     bool setFont(const std::string& path, float pointSize, TextLabel& label);
     void setTexture(SDL_Renderer* ren, TextLabel& label);
 
-    void addLabel(const TextLabel& label) { m_labels.push_back(label); }
+    void updateText(TextLabel& label, SDL_Renderer* ren);
 
+    int addLabel(const TextLabel& label) { m_labels.push_back(label); return (int)(m_labels.size() - 1); }
+    TextLabel& getLabel(int id) { return m_labels.at(id); }
+    void clearLables();
 
     void render(SDL_Renderer* ren);
 

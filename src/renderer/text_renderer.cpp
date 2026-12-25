@@ -60,6 +60,27 @@ void TextRender::setTexture(SDL_Renderer* ren, TextLabel& label)
     }
 }
 
+void TextRender::updateText(TextLabel &label, SDL_Renderer* ren)
+{
+    if (label.tex)
+    {
+        SDL_DestroyTexture(label.tex);
+        label.tex = nullptr;
+    }
+    setTexture(ren, label);
+}
+
+void TextRender::clearLables()
+{
+    for (const auto& label : m_labels)
+    {
+        TTF_CloseFont(label.font);
+        SDL_DestroyTexture(label.tex);
+        SDL_DestroyTexture(label.outlineTex);
+    }
+    m_labels.clear();
+}
+
 void TextRender::render(SDL_Renderer *ren)
 {
     for (const auto& label : m_labels)

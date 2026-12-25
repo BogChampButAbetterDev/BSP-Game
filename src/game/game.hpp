@@ -49,6 +49,9 @@ private:
     Uint64 lastTime = 0;
     float delta = 0.0f; 
 
+    int m_healthId = -1;
+    int m_gameOverId = -1;
+
     ResourceManager m_resource;
 
     DebugTraceBuffer m_debugTraces;
@@ -59,5 +62,9 @@ private:
 
     GAME_STATE m_state = GAME_STATE::NONE;
 
+    SDL_Texture* m_vignette = nullptr;
+
+    void initLabels();
+    void initVignette();
     void pollEvents();
 };
