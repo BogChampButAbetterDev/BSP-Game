@@ -33,7 +33,8 @@ namespace Platform
 
     SDL_GPUDevice *create_gpu_device(SDL_Window *window)
     {
-        SDL_GPUDevice* device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL, IS_DEBUG, nullptr);
+        //SDL_GPUDevice* device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, "vulkan");
+        SDL_GPUDevice* device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_DXBC, false, "direct3d12");
         if (!device) 
         {
             LOG("GPU device creation failure" << SDL_GetError());
@@ -46,6 +47,10 @@ namespace Platform
             SDL_DestroyGPUDevice(device);
             return nullptr;
         }
+
+        if (SDL_WindowSupportsGPUPresentMode(device, window, SDL_GPU_PRESENTMODE_IMMEDIATE))
+        SDL_SetGPUSwapchainParameters(device, window,
+            SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_IMMEDIATE);
 
         return device;
     }

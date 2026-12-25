@@ -27,6 +27,8 @@ build/
 # VS Code
 .vscode/
 
+SDL_shadercross/
+
 editor/
 animation_editor/
 

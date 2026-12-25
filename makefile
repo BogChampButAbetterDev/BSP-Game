@@ -4,7 +4,7 @@ BASE_CXXFLAGS = -Wall -std=c++20 -MMD -MP -I./src -I/ucrt64/include -I/ucrt64/in
 LDFLAGS_COMMON = -L/ucrt64/lib
 
 # Debug build flags (default)
-CXXFLAGS = $(BASE_CXXFLAGS) -g -O2 -O3
+CXXFLAGS = $(BASE_CXXFLAGS) -g -O2
 
 # Release build flags (no debug symbols, max optimization, defines NDEBUG)
 RELEASE_CXXFLAGS = $(BASE_CXXFLAGS) -O3 -DNDEBUG
@@ -56,13 +56,35 @@ PROFILE_TARGET = bin/game_profile.exe
 
 LIBS = -lSDL3 -lSDL3_image -lSDL3_ttf
 
+GLSLC = glslc
+SHADER_SRC = $(wildcard src/shaders/*.vert) $(wildcard src/shaders/*.frag)
+SPV = $(SHADER_SRC:src/shaders/%=shaders/%.spv)
+
+.DEFAULT_GOAL := all
+
+shaders/%.spv: src/shaders/%
+	mkdir -p $(dir $@)
+	$(GLSLC) $< -o $@
+
+
+SHADERCROSS = shadercross
+DXBC = $(SPV:.spv=.dxbc)
+
+shaders/%.vert.dxbc: shaders/%.vert.spv
+	$(SHADERCROSS) $< -s SPIRV -d DXBC -t vertex -o $@
+
+shaders/%.frag.dxbc: shaders/%.frag.spv
+	$(SHADERCROSS) $< -s SPIRV -d DXBC -t fragment -o $@
+
+shaders: $(SPV) $(DXBC)
+
 # --- Resource Compilation ---
 $(RES_OBJ): $(RC)
 	mkdir -p $(dir $@)
 	$(WINDRES) $< -O coff -o $@
 
 # --- Default Debug Build ---
-all: $(TARGET)
+all: $(TARGET) $(SPV) $(DXBC)
 
 $(TARGET): $(OBJ) $(RES_OBJ)
 	mkdir -p bin
@@ -73,9 +95,10 @@ obj/%.o: src/%.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 # --- Release Build (Packaged for Friends) ---
-release: $(RELEASE_TARGET)
+release: $(RELEASE_TARGET) $(SPV) $(DXBC)
 	cp -r assets $(RELEASE_DIR)/ 2>/dev/null || true
 	cp -r maps $(RELEASE_DIR)/ 2>/dev/null || true
+	cp -r shaders $(RELEASE_DIR)/    
 	ldd $(RELEASE_TARGET) | grep '/ucrt64/bin/' | awk '{print $$3}' | xargs -I {} cp {} $(RELEASE_DIR)/
 
 $(RELEASE_TARGET): $(RELEASE_OBJ) $(RES_OBJ)
@@ -87,9 +110,10 @@ obj_release/%.o: src/%.cpp
 	$(CXX) $(RELEASE_CXXFLAGS) -c $< -o $@
 
 # --- Demo Build (Uses #ifdef DEMO_BUILD in C++) ---
-demo: $(DEMO_TARGET)
+demo: $(DEMO_TARGET) $(SPV) $(DXBC)
 	cp -r assets $(DEMO_DIR)/ 2>/dev/null || true
 	cp -r maps $(DEMO_DIR)/ 2>/dev/null || true
+	cp -r shaders $(DEMO_DIR)/ 
 	ldd $(DEMO_TARGET) | grep '/ucrt64/bin/' | awk '{print $$3}' | xargs -I {} cp {} $(DEMO_DIR)/
 
 $(DEMO_TARGET): $(DEMO_OBJ) $(RES_OBJ)
@@ -109,7 +133,7 @@ obj_profile/%.o: src/%.cpp
 	mkdir -p $(dir $@)
 	$(CXX) $(PROFILE_CXXFLAGS) -c $< -o $@
 
-profile: $(PROFILE_TARGET)
+profile: $(PROFILE_TARGET) $(SPV) $(DXBC)
 	samply record ./$(PROFILE_TARGET)
 
 run: all
@@ -117,6 +141,7 @@ run: all
 
 clean:
 	rm -rf obj obj_release obj_demo obj_profile bin dist
+	rm -f $(SPV)
 
 -include $(DEP)
 -include $(RELEASE_DEP)

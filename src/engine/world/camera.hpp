@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "engine/core/input.hpp"
-#include "../math/vectors.hpp"
+#include "engine/math/vectors.hpp"
 
 #include "globals/globals.hpp"
 #include "globals/math_utils.hpp"

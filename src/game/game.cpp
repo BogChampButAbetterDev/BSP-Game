@@ -9,11 +9,15 @@
 #include "engine/core/scene.hpp"
 #include "engine/core/sceneManager.hpp"
 
+#include "engine/core/shader.hpp"
+
 inline constexpr float GMOV_TEXT_SIZE = 64.0f;
 inline constexpr float GMOV_MARGIN    = 72.0f;
 
 inline constexpr float GMOV_ANCHOR_X = GMOV_MARGIN;
 inline constexpr float GMOV_ANCHOR_Y = DEF_WIN_HEIGHT - GMOV_MARGIN - GMOV_TEXT_SIZE;
+
+using namespace Shader;
 
 bool Game::init()
 {
@@ -48,6 +52,32 @@ void Game::run()
     // };
     // m_ren.setLight(light);
     // m_ren.getBuf().setActiveCamera(&m_scenes.getCurrentSceneCtx()->player.getCam());
+
+    SDL_GPUShader* vs = loadShader(m_gpu, "shaders/tri.vert.dxbc", SDL_GPU_SHADERSTAGE_VERTEX);
+    SDL_GPUShader* fs = loadShader(m_gpu, "shaders/tri.frag.dxbc", SDL_GPU_SHADERSTAGE_FRAGMENT);
+    if (!vs || !fs)
+    {
+        SDL_Log("Shader load failed: %s", SDL_GetError());
+        if (vs) SDL_ReleaseGPUShader(m_gpu, vs);
+        if (fs) SDL_ReleaseGPUShader(m_gpu, fs);
+        return;
+    }
+
+    SDL_GPUColorTargetDescription target{};
+    target.format = SDL_GetGPUSwapchainTextureFormat(m_gpu, m_win);
+
+    SDL_GPUGraphicsPipelineCreateInfo info{};
+    info.vertex_shader   = vs;
+    info.fragment_shader = fs;
+    info.primitive_type  = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+    info.target_info.color_target_descriptions = &target;
+    info.target_info.num_color_targets         = 1;
+
+    m_pipeline = SDL_CreateGPUGraphicsPipeline(m_gpu, &info);
+    if (!m_pipeline) SDL_Log("Pipeline failed: %s", SDL_GetError());
+
+    SDL_ReleaseGPUShader(m_gpu, vs);
+    SDL_ReleaseGPUShader(m_gpu, fs);
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
@@ -110,6 +140,8 @@ void Game::run()
             SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &color, 1, nullptr);
 
             // move main render loop here
+            SDL_BindGPUGraphicsPipeline(pass, m_pipeline);
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
 
             SDL_EndGPURenderPass(pass);
         }
