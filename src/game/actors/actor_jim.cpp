@@ -5,6 +5,7 @@
 #include "globals/color.hpp"
 #include "actor_fire_projectile.hpp"
 #include "globals/factory_names.hpp"
+#include "engine/core/AiConstants.hpp"
 
 void Jim::init(ResourceManager &res)
 {
@@ -60,6 +61,21 @@ void Jim::update(float dt, WorldContext &worldCtx)
     bool inRange = sees && distance <= ATTACK_RANGE;
     bool midSwing = m_state == JimAiState::ATTACK && !self.sprite.anim.finished(m_attack);
 
+    if (m_state == JimAiState::CHASE)
+    {
+        Vector3 dir = (worldCtx.player->getCam().getPos() - self.pos);
+        dir.y = 0;
+        dir = dir.normalized();
+
+        Ray checkJump = { JUMP_RAY_LEN, dir, {self.pos.x, self.pos.y + CHEST_HEIGHT, self.pos.z}};
+        RayHit hit = worldCtx.rays->castRay(checkJump);
+        if (hit.type == HitType::WALL)
+        {
+            m_velY = JUMP_STRENGTH;
+            m_grounded = false;
+        }
+    }
+
     if (!midSwing)
     {
         if (inRange) setAiState(JimAiState::ATTACK);
@@ -86,6 +102,21 @@ void Jim::update(float dt, WorldContext &worldCtx)
     } 
 
     runAiState(worldCtx, dt);
+
+    Vector2 posXZ = { self.pos.x, self.pos.z };
+    if (const Sector* s = worldCtx.collision->sectorAt(posXZ))
+    {
+        m_velY -=  AiConstants::GRAVITY * dt;
+        self.pos.y += m_velY * dt;
+
+        float floorY = s->floorAt(posXZ);
+        m_grounded = self.pos.y <= floorY;
+        if (m_grounded)
+        {
+            self.pos.y = floorY;
+            m_velY = 0.0f;
+        }
+    }
 }
 
 void Jim::onDamage()

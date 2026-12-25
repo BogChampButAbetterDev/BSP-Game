@@ -9,8 +9,11 @@ constexpr float SIGHT_RANGE = 100.0f;
 constexpr float ATTACK_RANGE = 10.0f;
 constexpr float EYE_HEIGHT_FRACTION = 0.8f; // 80% up
 constexpr float CHEST_HEIGHT = 0.6;
-constexpr float ATTACK_COOLDOWN = 0.5f;
+constexpr float ATTACK_COOLDOWN = 0.2f;
 constexpr float DAMAGE_AMOUNT = 10.0f;
+
+constexpr float JUMP_RAY_LEN = 3.0f;
+constexpr float JUMP_STRENGTH = 10.0f;
 
 constexpr int SHOOT_FRAME = 1;
 
@@ -48,6 +51,9 @@ private:
 
     JimAiState m_state = JimAiState::IDLE;
     float m_attackTimer = 0.0f;
+
+    float m_velY = 0.0f;
+    bool m_grounded = true;
 
     float m_damageTime = 0.5f; // how long to flash red for
     float m_takeDamageTimer = 0.0f;

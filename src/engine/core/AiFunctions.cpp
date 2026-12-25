@@ -30,10 +30,6 @@ void AiFunction::chasePlayer(WorldContext &wrlCtx, Entity& self, float speed, Co
     Vector2 nextWorld = wrlCtx.collision->move(selfPosXZ, dir * speed * dt, self.pos.y, col);
     self.pos.x = nextWorld.x;
     self.pos.z = nextWorld.y;
-
-    // if the actor crosses into another sector, make sure y pos is updated to floor height
-    if (const Sector* s = wrlCtx.collision->sectorAt(nextWorld))
-        self.pos.y = s->floorAt(nextWorld);
 }
 
 Vector2 AiFunction::seperate(WorldContext &wrlCtx, Entity &self, float personalSpace)
