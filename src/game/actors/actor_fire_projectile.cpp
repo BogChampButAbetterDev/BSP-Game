@@ -138,7 +138,6 @@ bool FireProjectile::touchingEntity(WorldContext &ctx, const Vector3 &pos)
     {
         if (touching) return;
         if (!other.solid || other.id == ownerId || other.id == self.id) return;
-        //if (other.renderKind == RenderKind::DECAL)
 
         float dx = other.pos.x - pos.x;
         float dz = other.pos.z - pos.z;

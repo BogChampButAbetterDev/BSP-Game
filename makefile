@@ -4,7 +4,7 @@ BASE_CXXFLAGS = -Wall -std=c++20 -MMD -MP -I./src -I/ucrt64/include -I/ucrt64/in
 LDFLAGS_COMMON = -L/ucrt64/lib
 
 # Debug build flags (default)
-CXXFLAGS = $(BASE_CXXFLAGS) -g -O2
+CXXFLAGS = $(BASE_CXXFLAGS) -g -O2 -O3
 
 # Release build flags (no debug symbols, max optimization, defines NDEBUG)
 RELEASE_CXXFLAGS = $(BASE_CXXFLAGS) -O3 -DNDEBUG

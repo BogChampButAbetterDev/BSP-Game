@@ -151,7 +151,7 @@ void Game::initLabels()
     {
         float w = 0.0f, h = 0.0f;
         SDL_GetTextureSize(gameOver.tex, &w, &h);
-        gameOver.dst = { HALF_WID - w * 0.5f, HALF_HT - h * 0.5f, w, h };  // centered
+        gameOver.dst = { HALF_WID - w * 0.5f, HALF_HT - h * 0.5f, w, h }; 
     }
     m_gameOverId = m_textRen.addLabel(gameOver);
 
