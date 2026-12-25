@@ -53,31 +53,11 @@ void Game::run()
     // m_ren.setLight(light);
     // m_ren.getBuf().setActiveCamera(&m_scenes.getCurrentSceneCtx()->player.getCam());
 
-    SDL_GPUShader* vs = loadShader(m_gpu, "shaders/tri.vert.dxbc", SDL_GPU_SHADERSTAGE_VERTEX);
-    SDL_GPUShader* fs = loadShader(m_gpu, "shaders/tri.frag.dxbc", SDL_GPU_SHADERSTAGE_FRAGMENT);
-    if (!vs || !fs)
+    if (!m_world.init(m_gpu, m_win)) 
     {
-        SDL_Log("Shader load failed: %s", SDL_GetError());
-        if (vs) SDL_ReleaseGPUShader(m_gpu, vs);
-        if (fs) SDL_ReleaseGPUShader(m_gpu, fs);
+        SDL_Log("world init failed: %s", SDL_GetError());
         return;
     }
-
-    SDL_GPUColorTargetDescription target{};
-    target.format = SDL_GetGPUSwapchainTextureFormat(m_gpu, m_win);
-
-    SDL_GPUGraphicsPipelineCreateInfo info{};
-    info.vertex_shader   = vs;
-    info.fragment_shader = fs;
-    info.primitive_type  = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
-    info.target_info.color_target_descriptions = &target;
-    info.target_info.num_color_targets         = 1;
-
-    m_pipeline = SDL_CreateGPUGraphicsPipeline(m_gpu, &info);
-    if (!m_pipeline) SDL_Log("Pipeline failed: %s", SDL_GetError());
-
-    SDL_ReleaseGPUShader(m_gpu, vs);
-    SDL_ReleaseGPUShader(m_gpu, fs);
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
@@ -112,6 +92,11 @@ void Game::run()
 
         pollEvents(); 
 
+        const bool* k = SDL_GetKeyboardState(nullptr);
+        m_cam.m_direction = { float(k[SDL_SCANCODE_D] - k[SDL_SCANCODE_A]), 0, float(k[SDL_SCANCODE_W] - k[SDL_SCANCODE_S]) };
+        m_cam.m_yaw += (k[SDL_SCANCODE_RIGHT] - k[SDL_SCANCODE_LEFT]) * m_cam.m_rotSpeed * delta;
+        m_cam.move(delta);
+
         // Scene* scene = m_scenes.getCurrentSceneCtx();
         // const Map& map = scene->map;
 
@@ -129,21 +114,10 @@ void Game::run()
         }
 
         SDL_GPUTexture* screen = nullptr;
-        if (SDL_WaitAndAcquireGPUSwapchainTexture(cmd, m_win, &screen, nullptr, nullptr))
+        Uint32 w = 0, h = 0;
+        if (SDL_WaitAndAcquireGPUSwapchainTexture(cmd, m_win, &screen, &w, &h) && screen)
         {
-            SDL_GPUColorTargetInfo color{};
-            color.texture = screen;
-            color.clear_color = { 0.0f, 0.0f, 0.0f, 1.0f };
-            color.load_op = SDL_GPU_LOADOP_CLEAR;
-            color.store_op = SDL_GPU_STOREOP_STORE;
-
-            SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &color, 1, nullptr);
-
-            // move main render loop here
-            SDL_BindGPUGraphicsPipeline(pass, m_pipeline);
-            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-
-            SDL_EndGPURenderPass(pass);
+            m_world.draw(m_gpu, cmd, screen, w, h, m_cam);
         }
 
         SDL_SubmitGPUCommandBuffer(cmd);
