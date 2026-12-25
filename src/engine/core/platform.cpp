@@ -31,25 +31,30 @@ namespace Platform
         return window;
     }
 
-    SDL_Renderer *create_renderer(SDL_Window *window)
+    SDL_GPUDevice *create_gpu_device(SDL_Window *window)
     {
-        SDL_Renderer *renderer = SDL_CreateRenderer(window, nullptr);
-        if (!renderer)
+        SDL_GPUDevice* device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL, IS_DEBUG, nullptr);
+        if (!device) 
         {
-            std::cerr << "Renderer creation failed: " << SDL_GetError() << '\n';
+            LOG("GPU device creation failure" << SDL_GetError());
+            return nullptr;
         }
 
-        SDL_SetRenderLogicalPresentation(renderer, DEF_WIN_WIDTH, DEF_WIN_HEIGHT, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+        if (!SDL_ClaimWindowForGPUDevice(device, window))
+        {
+            LOG("Failed to claim GPU Window" << SDL_GetError());
+            SDL_DestroyGPUDevice(device);
+            return nullptr;
+        }
 
-        return renderer;
+        return device;
     }
 
-    void destroy_renderer(SDL_Renderer *renderer)
+    void destroy_gpu_device(SDL_GPUDevice *device, SDL_Window *window)
     {
-        if (renderer)
-        {
-            SDL_DestroyRenderer(renderer);
-        }
+        if (!device) return;
+        SDL_ReleaseWindowFromGPUDevice(device, window);
+        SDL_DestroyGPUDevice(device);
     }
 
     void destroy_window(SDL_Window *window)

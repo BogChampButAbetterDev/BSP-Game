@@ -39,7 +39,9 @@ public:
 
 private:
     SDL_Window* m_win = nullptr;
-    SDL_Renderer* m_sdlren = nullptr;
+    SDL_GPUDevice* m_gpu = nullptr;
+
+    //SDL_Renderer* m_sdlren = nullptr;
 
     Renderer m_ren;
 

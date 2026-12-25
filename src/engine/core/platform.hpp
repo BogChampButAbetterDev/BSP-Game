@@ -7,10 +7,10 @@ namespace Platform
     bool init();
 
     SDL_Window* create_window(int width, int height);
-    SDL_Renderer* create_renderer(SDL_Window* window);
-
-    void destroy_renderer(SDL_Renderer* renderer);
     void destroy_window(SDL_Window* window);
+
+    SDL_GPUDevice* create_gpu_device(SDL_Window* window);
+    void destroy_gpu_device(SDL_GPUDevice* device, SDL_Window* window);
 
     void shutdown();
 }
