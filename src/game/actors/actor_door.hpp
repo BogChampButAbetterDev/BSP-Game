@@ -51,7 +51,7 @@ private:
     float m_openHT = 0.0f;
     float m_speed = 2.0f;
 
-    float holdTime = -1.0f;
+    //float holdTime = -1.0f;
 
     Map* m_map = nullptr;
 

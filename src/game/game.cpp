@@ -46,10 +46,16 @@ void Game::run()
     // m_scenes = SceneManager(&m_resource, m_sdlren, &m_ren, &m_debugTraces, &m_textRen, m_healthId);
     // m_scenes.loadScene("maps/Highlands.lvl");
 
-    // DirectionalLight light =
-    // {
-    //     .dir = {0.8f, 0.3f, 0.5f}
-    // };
+    MapLoader mapLoad("maps/Highlands.lvl");
+    Map map;
+    map = mapLoad.read();
+
+    DirectionalLight light =
+    {
+        .dir = {0.8f, 0.3f, 0.5f}
+    };
+    if (!m_world.setMap(m_gpu, map, light)) return;
+
     // m_ren.setLight(light);
     // m_ren.getBuf().setActiveCamera(&m_scenes.getCurrentSceneCtx()->player.getCam());
 

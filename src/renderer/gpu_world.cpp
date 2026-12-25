@@ -1,16 +1,10 @@
 #include "renderer/gpu_world.hpp"
 #include "engine/core/shader.hpp"
+#include "map_mesh.hpp"
 #include <cmath>
 
 namespace
 {
-    struct Vertex { float x, y, z, r, g, b; };
-
-    const Vertex WALL[] = {
-        {-3,0,5, 1,0,0}, { 3,0,5, 0,1,0}, { 3,4,5, 0,0,1},
-        {-3,0,5, 1,0,0}, { 3,4,5, 0,0,1}, {-3,4,5, 1,1,0},
-    };
-
     void viewProj(const Camera& cam, float m[16])
     {
         float cy = cam.getCosYaw(), sy = cam.getSinYaw();
@@ -39,7 +33,43 @@ namespace
     }
 }
 
-bool GpuWorld::init(SDL_GPUDevice* dev, SDL_Window* win)
+bool GpuWorld::setMap(SDL_GPUDevice *dev, const Map &map, const DirectionalLight &light)
+{
+    std::vector<Vertex> mesh = buildMapMesh(map, light);
+    if (mesh.empty()) return false;
+    Uint32 bytes = Uint32(mesh.size() * sizeof(Vertex));
+
+    if (vertices) SDL_ReleaseGPUBuffer(dev, vertices);
+    SDL_GPUBufferCreateInfo bi{};
+    bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+    bi.size = bytes;
+    vertices = SDL_CreateGPUBuffer(dev, &bi);
+
+    SDL_GPUTransferBufferCreateInfo ti{};
+    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    ti.size = bytes;
+    SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(dev, &ti);
+    if (!vertices || !tb) return false;
+
+    void* dst = SDL_MapGPUTransferBuffer(dev, tb, false);
+    if (!dst) return false;
+    SDL_memcpy(dst, mesh.data(), bytes);
+    SDL_UnmapGPUTransferBuffer(dev, tb);
+
+    SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev);
+    if (!cmd) return false;
+    SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+    SDL_GPUTransferBufferLocation from{ tb, 0 };
+    SDL_GPUBufferRegion to{ vertices, 0, bytes };
+    SDL_UploadToGPUBuffer(copy, &from, &to, false);
+    SDL_EndGPUCopyPass(copy);
+    bool ok = SDL_SubmitGPUCommandBuffer(cmd);
+    SDL_ReleaseGPUTransferBuffer(dev, tb);
+    vertCount = Uint32(mesh.size());
+    return ok;
+}
+
+bool GpuWorld::init(SDL_GPUDevice *dev, SDL_Window *win)
 {
     SDL_GPUShader* vs = Shader::loadShader(dev, "shaders/world.vert.dxbc", SDL_GPU_SHADERSTAGE_VERTEX, 1);
     SDL_GPUShader* fs = Shader::loadShader(dev, "shaders/world.frag.dxbc", SDL_GPU_SHADERSTAGE_FRAGMENT);
@@ -54,7 +84,8 @@ bool GpuWorld::init(SDL_GPUDevice* dev, SDL_Window* win)
     vb.pitch = sizeof(Vertex);
     vb.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
 
-    SDL_GPUVertexAttribute attr[2] = {
+    SDL_GPUVertexAttribute attr[2] = 
+    {
         { 0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 0 },
         { 1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 3 * sizeof(float) },
     };
@@ -80,32 +111,7 @@ bool GpuWorld::init(SDL_GPUDevice* dev, SDL_Window* win)
     SDL_ReleaseGPUShader(dev, fs);
     if (!pipeline) return false;
 
-    SDL_GPUBufferCreateInfo bi{};
-    bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
-    bi.size = sizeof(WALL);
-    vertices = SDL_CreateGPUBuffer(dev, &bi);
-
-    SDL_GPUTransferBufferCreateInfo ti{};
-    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-    ti.size = sizeof(WALL);
-    SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(dev, &ti);
-    if (!vertices || !tb) return false;
-
-    void* dst = SDL_MapGPUTransferBuffer(dev, tb, false);
-    if (!dst) return false;
-    SDL_memcpy(dst, WALL, sizeof(WALL));
-    SDL_UnmapGPUTransferBuffer(dev, tb);
-
-    SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev);
-    if (!cmd) return false;
-    SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
-    SDL_GPUTransferBufferLocation from{ tb, 0 };
-    SDL_GPUBufferRegion to{ vertices, 0, sizeof(WALL) };
-    SDL_UploadToGPUBuffer(copy, &from, &to, false);
-    SDL_EndGPUCopyPass(copy);
-    bool ok = SDL_SubmitGPUCommandBuffer(cmd);
-    SDL_ReleaseGPUTransferBuffer(dev, tb);
-    return ok;
+    return true;
 }
 
 void GpuWorld::draw(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* screen, Uint32 w, Uint32 h, const Camera& cam)
@@ -149,7 +155,7 @@ void GpuWorld::draw(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SDL_GPUTextur
     SDL_BindGPUGraphicsPipeline(pass, pipeline);
     SDL_GPUBufferBinding bind{ vertices, 0 };
     SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
-    SDL_DrawGPUPrimitives(pass, SDL_arraysize(WALL), 1, 0, 0);
+    SDL_DrawGPUPrimitives(pass, vertCount, 1, 0, 0);
     SDL_EndGPURenderPass(pass);
 }
 
