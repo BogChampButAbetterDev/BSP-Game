@@ -44,9 +44,8 @@ private:
 
     SDL_GPUGraphicsPipeline* m_pipeline = nullptr;
 
-    //SDL_Renderer* m_sdlren = nullptr;
-
     GpuWorld m_world;
+    GpuText m_text;
 
     Renderer m_ren;
 

@@ -53,6 +53,11 @@ void Game::run()
         SDL_Log("world init failed: %s", SDL_GetError());
         return;
     }
+    if (!m_text.init(m_gpu)) 
+    { 
+        SDL_Log("Text init failed: %s", SDL_GetError()); 
+        return; 
+    }
 
     m_scenes = SceneManager(&m_resource, &m_world, m_gpu, &m_debugTraces, nullptr, m_healthId, light);
     m_scenes.loadScene("maps/Highlands.lvl");
@@ -115,7 +120,7 @@ void Game::run()
         {  
             m_world.uploadSprites(m_gpu, cmd, map, m_resource, scene->entities.getAllSprites(), scene->player.getCam());
             m_world.uploadDecals(m_gpu, cmd, map, m_resource, scene->entities.getAllDecals(), scene->player.getCam(), light);
-            m_world.uploadHud(m_gpu, cmd, m_resource, scene->player.getQuads());
+            m_world.uploadHud(m_gpu, cmd, m_resource, scene->player.getQuads(), m_text.items(int(scene->player.getHealth()), scene->player.isDead()), scene->player.getDamageFlash());
             m_world.draw(m_gpu, cmd, screen, w, h, scene->player.getCam());
         }
 
@@ -151,65 +156,6 @@ void Game::run()
         // m_textRen.render(m_sdlren);
     }
 }
-
-// void Game::initLabels()
-// {
-//     TextLabel gameOver;
-//     gameOver.size = GMOV_TEXT_SIZE;
-//     gameOver.text = "Game Over";
-//     gameOver.color = {255, 0, 0, 255};
-//     gameOver.outlinePx = 10.0f;
-//     gameOver.hide = true;
-
-//     if (!m_textRen.setFont("assets/fonts/CannedPixels.ttf", gameOver.size, gameOver))
-//         std::cerr << "error setting font\n";
-
-//     m_textRen.setTexture(m_sdlren, gameOver);
-//     if (gameOver.tex)
-//     {
-//         float w = 0.0f, h = 0.0f;
-//         SDL_GetTextureSize(gameOver.tex, &w, &h);
-//         gameOver.dst = { HALF_WID - w * 0.5f, HALF_HT - h * 0.5f, w, h }; 
-//     }
-//     m_gameOverId = m_textRen.addLabel(gameOver);
-
-//     TextLabel hud;
-//     hud.size = 64.0f;
-//     hud.color = {255, 0, 0, 255};
-//     hud.outlinePx = 10.0f;
-//     if (!m_textRen.setFont("assets/fonts/CannedPixels.ttf", hud.size, hud))
-//         std::cerr << "error setting font\n";
-//     m_healthId = m_textRen.addLabel(hud);
-// }
-
-// void Game::initVignette()
-// {
-//     constexpr int N = 256;
-//     constexpr float RED_START = 0.5f;
-//     constexpr float BUILD_SPEED = 0.8f;
-//     SDL_Surface* surf = SDL_CreateSurface(N, N, SDL_PIXELFORMAT_RGBA32);
-//     if (!surf) return;
-
-//     for (int y = 0; y < N; y++)
-//     {
-//         Uint8* row = static_cast<Uint8*>(surf->pixels) + y * surf->pitch;
-//         for (int x = 0; x < N; x++)
-//         {
-//             float dx = (x + RED_START) / N * 2.0f - 1.0f;
-//             float dy = (y + RED_START) / N * 2.0f - 1.0f;
-//             float a = std::clamp((std::sqrt(dx * dx + dy * dy) - RED_START) / BUILD_SPEED, 0.0f, 1.0f);
-
-//             row[x * 4 + 0] = 200;
-//             row[x * 4 + 1] = 0;
-//             row[x * 4 + 2] = 0;
-//             row[x * 4 + 3] = static_cast<Uint8>(a * 255.0f);
-//         }
-//     }
-
-//     m_vignette = SDL_CreateTextureFromSurface(m_sdlren, surf);
-//     SDL_DestroySurface(surf);
-//     if (m_vignette) SDL_SetTextureBlendMode(m_vignette, SDL_BLENDMODE_BLEND);
-// }
 
 void Game::pollEvents()
 {
@@ -252,6 +198,7 @@ void Game::end()
 
     //Platform::destroy_renderer(m_sdlren);
     m_world.destroy(m_gpu);
+    m_text.destroy();
     Platform::destroy_gpu_device(m_gpu, m_win);
     Platform::destroy_window(m_win);
     Platform::shutdown();

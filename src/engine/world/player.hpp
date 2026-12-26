@@ -31,6 +31,8 @@ public:
     void setDebugTraces(DebugTraceBuffer* b) { m_debugTraces = b; }
     void setHUDLabel(int id) { m_healthHUDId = id; }
 
+    float getHealth() { return m_health; }
+
     float getDamageFlash() const { return m_damageFlashTimer; }
 
     float getColRad() { return m_col.radius; }

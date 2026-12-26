@@ -9,5 +9,9 @@ void main()
 {
     vec4 t = texture(tex, vUV) * vTint;
     if (t.a == 0.0) discard;
-    color = vec4(t.rgb * vLight, 1.0);
+
+    if (vLight > 1.5)  
+        color = vec4(vTint.rgb, t.a);
+    else
+        color = vec4(t.rgb * vLight, t.a);
 }

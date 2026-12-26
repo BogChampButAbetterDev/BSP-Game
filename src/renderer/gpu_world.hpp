@@ -6,6 +6,7 @@
 #include "engine/resource/resource_manager.hpp"
 #include "renderer/map_mesh.hpp"
 #include "renderer/quad2d.hpp"
+#include "renderer/gpu_text.hpp"
 
 struct GpuWorld
 {
@@ -33,7 +34,6 @@ struct GpuWorld
     SDL_GPUGraphicsPipeline* hudPipeline = nullptr;
     SDL_GPUBuffer* hudBuf = nullptr;
     SDL_GPUTransferBuffer* hudTransfer = nullptr;
-    std::vector<int> hudDraws;
 
     SDL_GPUGraphicsPipeline* skyPipeline = nullptr;
     SDL_GPUSampler* skySampler = nullptr;
@@ -44,7 +44,14 @@ struct GpuWorld
     bool syncMap(SDL_GPUDevice* dev, const Map& map, const ResourceManager& res, const DirectionalLight& light);
     bool updateGeometry(SDL_GPUDevice* dev, const Map& map, const ResourceManager& res, const DirectionalLight& light);
 
-    void uploadHud(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const ResourceManager& res, const std::vector<Quad2D>& quads);
+    struct HudDraw { SDL_GPUTexture* tex; SDL_GPUSampler* sampler; Uint32 first, count; };
+    static constexpr Uint32 MAX_HUD_VERTS = 4096;
+    std::vector<HudDraw> hudDraws;
+    SDL_GPUTexture* vignette = nullptr;
+    SDL_GPUSampler* linearSampler = nullptr;
+
+    void uploadHud(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const ResourceManager& res, const std::vector<Quad2D>& quads, const std::vector<TextItem>& text, float flash);
+
     void uploadSprites(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const Map& map, const ResourceManager& res, const std::vector<Sprite3D>& sprites, const Camera& cam);
     void uploadDecals(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const Map& map, const ResourceManager& res, const std::vector<Decal>& actorDecals, const Camera& cam, DirectionalLight light);
 
