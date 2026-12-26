@@ -47,7 +47,6 @@ private:
     //SDL_Renderer* m_sdlren = nullptr;
 
     GpuWorld m_world;
-    Camera m_cam{Vector3{0, 0, 0}};
 
     Renderer m_ren;
 

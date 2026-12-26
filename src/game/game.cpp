@@ -43,18 +43,14 @@ bool Game::init()
 
 void Game::run()
 {
-    // m_scenes = SceneManager(&m_resource, m_sdlren, &m_ren, &m_debugTraces, &m_textRen, m_healthId);
-    // m_scenes.loadScene("maps/Highlands.lvl");
-
-    MapLoader mapLoad("maps/Highlands.lvl");
-    Map map;
-    map = mapLoad.read();
+    m_scenes = SceneManager(&m_resource, nullptr, nullptr, &m_debugTraces, nullptr, m_healthId);
+    m_scenes.loadScene("maps/Highlands.lvl");
 
     DirectionalLight light =
     {
         .dir = {0.8f, 0.3f, 0.5f}
     };
-    if (!m_world.setMap(m_gpu, map, light)) return;
+    if (!m_world.setMap(m_gpu, m_scenes.getCurrentSceneCtx()->map, m_resource, light)) return;
 
     // m_ren.setLight(light);
     // m_ren.getBuf().setActiveCamera(&m_scenes.getCurrentSceneCtx()->player.getCam());
@@ -98,16 +94,11 @@ void Game::run()
 
         pollEvents(); 
 
-        const bool* k = SDL_GetKeyboardState(nullptr);
-        m_cam.m_direction = { float(k[SDL_SCANCODE_D] - k[SDL_SCANCODE_A]), 0, float(k[SDL_SCANCODE_W] - k[SDL_SCANCODE_S]) };
-        m_cam.m_yaw += (k[SDL_SCANCODE_RIGHT] - k[SDL_SCANCODE_LEFT]) * m_cam.m_rotSpeed * delta;
-        m_cam.move(delta);
+        Scene* scene = m_scenes.getCurrentSceneCtx();
+        const Map& map = scene->map;
 
-        // Scene* scene = m_scenes.getCurrentSceneCtx();
-        // const Map& map = scene->map;
-
-        // bool dead = scene->player.isDead();
-        // if (!dead) m_scenes.updateScene(delta);
+        bool dead = scene->player.isDead();
+        if (!dead) m_scenes.updateScene(delta);
         // m_textRen.getLabel(m_gameOverId).hide = !dead;
 
         // if constexpr (IS_DEBUG) m_debugTraces.update(delta);
@@ -123,7 +114,7 @@ void Game::run()
         Uint32 w = 0, h = 0;
         if (SDL_WaitAndAcquireGPUSwapchainTexture(cmd, m_win, &screen, &w, &h) && screen)
         {
-            m_world.draw(m_gpu, cmd, screen, w, h, m_cam);
+            m_world.draw(m_gpu, cmd, screen, w, h, scene->player.getCam());
         }
 
         SDL_SubmitGPUCommandBuffer(cmd);
@@ -234,22 +225,22 @@ void Game::pollEvents()
             m_running = false;
         }
 
-        // if constexpr (IS_DEBUG)
-        // {
-        //     if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_1))
-        //     {
-        //         m_scenes.requestSceneChange("maps/doors.lvl");
-        //     }
-        //     if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_2))
-        //     {
-        //         m_scenes.requestSceneChange("maps/Highlands.lvl");
-        //     }
-        //     if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_R))
-        //     {
-        //         m_scenes.requestSceneReload();
-        //     }
-        // }
-        //pollInput(event, &m_scenes.getCurrentSceneCtx()->player.getCam().in);
+        if constexpr (IS_DEBUG)
+        {
+            if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_1))
+            {
+                m_scenes.requestSceneChange("maps/doors.lvl");
+            }
+            if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_2))
+            {
+                m_scenes.requestSceneChange("maps/Highlands.lvl");
+            }
+            if ((event.type == SDL_EVENT_KEY_DOWN) && (event.key.scancode == SDL_SCANCODE_R))
+            {
+                m_scenes.requestSceneReload();
+            }
+        }
+        pollInput(event, &m_scenes.getCurrentSceneCtx()->player.getCam().in);
     }
 }
 

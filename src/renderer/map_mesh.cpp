@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <array>
+#include <map>
 #include <cmath>
 
 namespace
@@ -60,25 +61,16 @@ namespace
     }
 };
 
-std::vector<Vertex> buildMapMesh(const Map &map, DirectionalLight light)
+MapMesh buildMapMesh(const Map& map, DirectionalLight light, int textureCount)
 {
-    std::vector<Vertex> out;
+    std::map<int, std::vector<Vertex>> groups;
     light.dir = light.dir.normalized();
-
-    auto add = [&](Point p, float y, float r, float g, float b)
-    {
-        out.push_back({ p[0], y, p[1], r, g, b });
-    };
+    auto valid = [&](int id) { return id >= 0 && id < textureCount; };
 
     for (const Wall& w : map.walls)
     {
         Point a{w.line.start.x, w.line.start.y}, b{w.line.end.x, w.line.end.y};
-
-        auto quad = [&](float bA, float bB, float tA, float tB, float c)
-        {
-            add(a, bA, c, c, c); add(b, bB, c, c, c); add(b, tB, c, c, c);
-            add(a, bA, c, c, c); add(b, tB, c, c, c); add(a, tA, c, c, c);
-        };
+        int key = valid(w.texId) ? w.texId : TEX_WHITE;
 
         auto side = [&](int nearIdx, int farIdx, bool front)
         {
@@ -86,21 +78,31 @@ std::vector<Vertex> buildMapMesh(const Map &map, DirectionalLight light)
             const Sector& n = map.sectors[nearIdx];
             auto normal = w.normal;
             if (!front) normal = -normal;
-            float c = std::min(1.0f, shade(normal, light) * n.light);
+            float c = std::clamp(float(shade(normal, light) * n.light), 0.0f, 1.0f);
+            float uA = front ? w.UStart : w.UEnd;
+            float uB = front ? w.UEnd : w.UStart;
+
+            auto quad = [&](float bA, float bB, float tA, float tB)
+            {
+                Vertex v0{a[0], bA, a[1], uA, -bA / TEX_WORLD_H, c};
+                Vertex v1{b[0], bB, b[1], uB, -bB / TEX_WORLD_H, c};
+                Vertex v2{b[0], tB, b[1], uB, -tB / TEX_WORLD_H, c};
+                Vertex v3{a[0], tA, a[1], uA, -tA / TEX_WORLD_H, c};
+                groups[key].insert(groups[key].end(), {v0, v1, v2, v0, v2, v3});
+            };
 
             float nfA = n.floorAt(w.line.start), nfB = n.floorAt(w.line.end);
             float ncA = n.ceilAt(w.line.start),  ncB = n.ceilAt(w.line.end);
-
-            if (farIdx < 0) { quad(nfA, nfB, ncA, ncB, c); return; }
+            if (farIdx < 0) { quad(nfA, nfB, ncA, ncB); return; }
 
             const Sector& f = map.sectors[farIdx];
             float ffA = f.floorAt(w.line.start), ffB = f.floorAt(w.line.end);
             float fcA = f.ceilAt(w.line.start),  fcB = f.ceilAt(w.line.end);
 
             if (ffA > nfA || ffB > nfB)
-                quad(nfA, nfB, std::max(ffA, nfA), std::max(ffB, nfB), c);
+                quad(nfA, nfB, std::max(ffA, nfA), std::max(ffB, nfB));
             if (!(n.sky && f.sky) && (fcA < ncA || fcB < ncB))
-                quad(std::min(fcA, ncA), std::min(fcB, ncB), ncA, ncB, c);
+                quad(std::min(fcA, ncA), std::min(fcB, ncB), ncA, ncB);
         };
 
         if (w.backSect >= 0)
@@ -115,6 +117,7 @@ std::vector<Vertex> buildMapMesh(const Map &map, DirectionalLight light)
     {
         const Sector& S = map.sectors[s];
         std::vector<Loop> loops = sectorLoops(map, s);
+        float c = std::clamp(float(S.light), 0.0f, 1.0f);
 
         std::vector<int> nesting(loops.size(), 0);
         for (size_t i = 0; i < loops.size(); i++)
@@ -127,7 +130,6 @@ std::vector<Vertex> buildMapMesh(const Map &map, DirectionalLight light)
         for (size_t i = 0; i < loops.size(); i++)
         {
             if (nesting[i] % 2) continue;
-
             std::vector<Loop> poly{ loops[i] };
             for (size_t j = 0; j < loops.size(); j++)
                 if (nesting[j] == nesting[i] + 1 && contains(loops[i], loops[j][0])) poly.push_back(loops[j]);
@@ -136,13 +138,25 @@ std::vector<Vertex> buildMapMesh(const Map &map, DirectionalLight light)
             for (const Loop& l : poly) flat.insert(flat.end(), l.begin(), l.end());
             std::vector<uint32_t> idx = mapbox::earcut<uint32_t>(poly);
 
-            float c = std::min(1.0f, (float)S.light);
-            for (uint32_t k : idx)
-                add(flat[k], S.floorAt({flat[k][0], flat[k][1]}), c * 0.45f, c * 0.35f, c * 0.25f);
-            if (!S.sky)
+            auto plane = [&](int key, bool ceil)
+            {
                 for (uint32_t k : idx)
-                    add(flat[k], S.ceilAt({flat[k][0], flat[k][1]}), c * 0.25f, c * 0.3f, c * 0.45f);
+                {
+                    Point p = flat[k];
+                    float y = ceil ? S.ceilAt({p[0], p[1]}) : S.floorAt({p[0], p[1]});
+                    groups[key].push_back({p[0], y, p[1], p[0] / TEX_WORLD_H, p[1] / TEX_WORLD_H, c});
+                }
+            };
+            plane(valid(S.floorTexId) ? S.floorTexId : TEX_FLOOR, false);
+            if (!S.sky) plane(valid(S.ceilingTexId) ? S.ceilingTexId : TEX_CEIL, true);
         }
     }
-    return out;
+
+    MapMesh mesh;
+    for (auto& [tex, verts] : groups)
+    {
+        mesh.batches.push_back({tex, Uint32(mesh.vertices.size()), Uint32(verts.size())});
+        mesh.vertices.insert(mesh.vertices.end(), verts.begin(), verts.end());
+    }
+    return mesh;
 }
