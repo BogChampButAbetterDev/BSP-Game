@@ -3,6 +3,7 @@
 #include "engine/world/entity_manager.hpp"
 #include "globals/factory_names.hpp"
 #include "game/actors/actor_fire_projectile.hpp"
+#include "game/actors/actor_light_projectile.hpp"
 
 #include "engine/math/geometry.hpp"
 
@@ -17,7 +18,7 @@ static constexpr float AIR_DECEL_RATE       = 1.0f;
 inline constexpr SDL_FRect HAND_IDLE_FRAME = { 48, 2, 45, 36 };
 inline constexpr SDL_FRect CROSSHAIR_FRAME = { 0, 0, 32, 32 };
 
-inline constexpr float HAND_RENDER_SCALE        = 5.5f;
+inline constexpr float HAND_RENDER_SCALE        = 8.5f;
 inline constexpr float CROSSHAIR_RENDER_SCALE   = 1.0f;
 
 inline constexpr float HAND_OVERHANG_RIGHT  = 32.5f;
@@ -214,10 +215,27 @@ void Player::update(float delta)
 
     if (camPtr->in.lmb)
     {
-        if (m_stat != AnimState::SPELL_BASIC)
+        if (m_statLeft != AnimState::SPELL_BASIC_LEFT)
         {
-            m_stat = AnimState::SPELL_BASIC;
-            spellBasic.reset();
+            m_statLeft = AnimState::SPELL_BASIC_LEFT;
+            l_spellBasic.reset();
+            fireTrace();
+
+            Vector3 spawnDir = m_cam->getLookDir();
+            Vector3 spawnPos = m_cam->getPos() + spawnDir * PROJECTILE_EYE_DIST;
+            if (auto* proj = dynamic_cast<LightProjectile*>(m_eMan->spawn(LIGHT_PROJECTILE_FACTORY, *m_res, spawnPos)))
+            {
+                proj->velocity = spawnDir * Light::LIGHT_SPEED;
+                proj->ownerId = -1; // player is not classified as an actor
+            }
+        }
+    }
+    if (camPtr->in.rmb)
+    {
+        if (m_statRight != AnimState::SPELL_BASIC_RIGHT)
+        {
+            m_statRight = AnimState::SPELL_BASIC_RIGHT;
+            r_spellBasic.reset();
             fireTrace();
 
             Vector3 spawnDir = m_cam->getLookDir();
@@ -230,36 +248,63 @@ void Player::update(float delta)
         }
     }
 
-    if (m_stat == AnimState::SPELL_BASIC && currAnim().isFinished())
+    if (m_statLeft == AnimState::SPELL_BASIC_LEFT && currAnimLeft().isFinished())
     {
-        m_stat = AnimState::HAND_IDLE;
-        handIdle.reset();
+        m_statLeft = AnimState::HAND_IDLE_LEFT;
+        l_handIdle.reset();
+    }
+    if (m_statRight == AnimState::SPELL_BASIC_RIGHT && currAnimRight().isFinished())
+    {
+        m_statRight = AnimState::HAND_IDLE_RIGHT;
+        r_handIdle.reset();
     }
 
-    currAnim().update(delta);
+    currAnimLeft().update(delta);
+    currAnimRight().update(delta);
 }
 
 std::vector<Quad2D> Player::getQuads()
 {
-    return { currAnim().quadAnchored(HAND_ANCHOR_X, HAND_ANCHOR_Y), crosshair.quadAt(CROSSHAIR_ANCHOR_X, CROSSHAIR_ANCHOR_Y) };
+    const float leftX = HAND_IDLE_FRAME.w * HAND_RENDER_SCALE - HAND_OVERHANG_RIGHT;
+
+    return {
+        flipX(currAnimLeft().quadAnchored(leftX, HAND_ANCHOR_Y)),
+        currAnimRight().quadAnchored(HAND_ANCHOR_X, HAND_ANCHOR_Y),
+        crosshair.quadAt(CROSSHAIR_ANCHOR_X, CROSSHAIR_ANCHOR_Y)
+    };
 }
 
 void Player::initAnims()
 {
-    handIdle.setImage("assets/hands/weaponspell1.png", *m_res);
-    handIdle.setRenderScale(HAND_RENDER_SCALE);
-    handIdle.setFrameTime(1.7);
-    handIdle.setLooping(true);
-    handIdle.addFrame(HAND_IDLE_FRAME);
+    r_handIdle.setImage("assets/hands/weaponspell1.png", *m_res);
+    r_handIdle.setRenderScale(HAND_RENDER_SCALE);
+    r_handIdle.setFrameTime(1.7);
+    r_handIdle.setLooping(true);
+    r_handIdle.addFrame(HAND_IDLE_FRAME);
 
-    spellBasic.setImage("assets/hands/weaponspell1.png", *m_res);
-    spellBasic.setRenderScale(HAND_RENDER_SCALE);
-    spellBasic.setFrameTime(0.1f);
-    spellBasic.setLooping(false);
-    spellBasic.addFrame({ 48, 2, 45, 36 });
-    spellBasic.addFrame({ 10, 45, 47, 41 });
-    spellBasic.addFrame({ 10, 45, 47, 41 });
-    spellBasic.addFrame({ 96, 41, 49, 44 });
+    l_handIdle.setImage("assets/hands/weaponspell1.png", *m_res);
+    l_handIdle.setRenderScale(HAND_RENDER_SCALE);
+    l_handIdle.setFrameTime(1.7);
+    l_handIdle.setLooping(true);
+    l_handIdle.addFrame(HAND_IDLE_FRAME);
+
+    r_spellBasic.setImage("assets/hands/weaponspell1.png", *m_res);
+    r_spellBasic.setRenderScale(HAND_RENDER_SCALE);
+    r_spellBasic.setFrameTime(0.1f);
+    r_spellBasic.setLooping(false);
+    r_spellBasic.addFrame({ 48, 2, 45, 36 });
+    r_spellBasic.addFrame({ 10, 45, 47, 41 });
+    r_spellBasic.addFrame({ 10, 45, 47, 41 });
+    r_spellBasic.addFrame({ 96, 41, 49, 44 });
+
+    l_spellBasic.setImage("assets/hands/weaponspell1.png", *m_res);
+    l_spellBasic.setRenderScale(HAND_RENDER_SCALE);
+    l_spellBasic.setFrameTime(0.1f);
+    l_spellBasic.setLooping(false);
+    l_spellBasic.addFrame({ 48, 2, 45, 36 });
+    l_spellBasic.addFrame({ 10, 45, 47, 41 });
+    l_spellBasic.addFrame({ 10, 45, 47, 41 });
+    l_spellBasic.addFrame({ 96, 41, 49, 44 });
 
     crosshair.setImage("assets/crosshair/1.png", *m_res);
     crosshair.setRenderScale(CROSSHAIR_RENDER_SCALE);

@@ -12,7 +12,7 @@
 
 #include "engine/resource/animation.hpp"
 
-enum class AnimState { HAND_IDLE, SPELL_BASIC };
+enum class AnimState { HAND_IDLE_LEFT, SPELL_BASIC_LEFT, HAND_IDLE_RIGHT, SPELL_BASIC_RIGHT };
 
 class EntityManager;
 class ResourceManager;
@@ -74,11 +74,39 @@ private:
 
     void initAnims();
 
-    AnimState m_stat = AnimState::HAND_IDLE;
-    Animation& currAnim() { return m_stat == AnimState::HAND_IDLE ? handIdle : spellBasic; }
+    AnimState m_statLeft = AnimState::HAND_IDLE_LEFT;
+    AnimState m_statRight = AnimState::HAND_IDLE_RIGHT;
+    Animation& currAnimLeft() 
+    { 
+        switch (m_statLeft)
+        {
+            case AnimState::HAND_IDLE_LEFT:
+                return l_handIdle;
+            case AnimState::SPELL_BASIC_LEFT:
+                return l_spellBasic;
+            default:
+                return l_handIdle;
+        }
+    }
+    Animation& currAnimRight() 
+    { 
+        switch (m_statRight)
+        {
+            case AnimState::HAND_IDLE_RIGHT:
+                return r_handIdle;
+            case AnimState::SPELL_BASIC_RIGHT:
+                return r_spellBasic;
+            default:
+                return r_handIdle;
+        }
+    }
 
-    Animation handIdle;
-    Animation spellBasic;
+    Animation r_handIdle;
+    Animation r_spellBasic;
+
+    Animation l_handIdle;
+    Animation l_spellBasic;
+
     Animation crosshair;
 
     ResourceManager* m_res = nullptr;
