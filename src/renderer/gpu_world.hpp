@@ -23,6 +23,12 @@ struct GpuWorld
     std::unordered_map<int, SDL_GPUTexture*> spriteTextures;
     std::vector<int> spriteDraws;
 
+    static constexpr Uint32 MAX_DECALS = 256;
+    SDL_GPUGraphicsPipeline* decalPipeline = nullptr;
+    SDL_GPUBuffer* decalBuf = nullptr;
+    SDL_GPUTransferBuffer* decalTransfer = nullptr;
+    std::vector<int> decalDraws;
+
     static constexpr Uint32 MAX_HUD = 16;
     SDL_GPUGraphicsPipeline* hudPipeline = nullptr;
     SDL_GPUBuffer* hudBuf = nullptr;
@@ -33,8 +39,14 @@ struct GpuWorld
     SDL_GPUSampler* skySampler = nullptr;
     SDL_GPUTexture* skyTex = nullptr;
 
+    std::vector<float> sectorHeights;
+
+    bool syncMap(SDL_GPUDevice* dev, const Map& map, const ResourceManager& res, const DirectionalLight& light);
+    bool updateGeometry(SDL_GPUDevice* dev, const Map& map, const ResourceManager& res, const DirectionalLight& light);
+
     void uploadHud(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const ResourceManager& res, const std::vector<Quad2D>& quads);
     void uploadSprites(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const Map& map, const ResourceManager& res, const std::vector<Sprite3D>& sprites, const Camera& cam);
+    void uploadDecals(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const Map& map, const ResourceManager& res, const std::vector<Decal>& actorDecals, const Camera& cam, DirectionalLight light);
 
     bool init(SDL_GPUDevice* dev, SDL_Window* win);
     bool setMap(SDL_GPUDevice* dev, const Map& map, const ResourceManager& res, const DirectionalLight& light);

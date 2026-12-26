@@ -95,6 +95,9 @@ void Game::run()
 
         bool dead = scene->player.isDead();
         if (!dead) m_scenes.updateScene(delta);
+        if (!m_world.syncMap(m_gpu, map, m_resource, light))
+            SDL_Log("Map update failed: %s", SDL_GetError());
+
         // m_textRen.getLabel(m_gameOverId).hide = !dead;
 
         // if constexpr (IS_DEBUG) m_debugTraces.update(delta);
@@ -111,6 +114,7 @@ void Game::run()
         if (SDL_WaitAndAcquireGPUSwapchainTexture(cmd, m_win, &screen, &w, &h) && screen)
         {  
             m_world.uploadSprites(m_gpu, cmd, map, m_resource, scene->entities.getAllSprites(), scene->player.getCam());
+            m_world.uploadDecals(m_gpu, cmd, map, m_resource, scene->entities.getAllDecals(), scene->player.getCam(), light);
             m_world.uploadHud(m_gpu, cmd, m_resource, scene->player.getQuads());
             m_world.draw(m_gpu, cmd, screen, w, h, scene->player.getCam());
         }

@@ -136,36 +136,13 @@ bool GpuWorld::setMap(SDL_GPUDevice* dev, const Map& map, const ResourceManager&
     spriteDraws.clear();
     hudDraws.clear();
 
-    if (vertices) SDL_ReleaseGPUBuffer(dev, vertices);
-    vertices = nullptr;
-
     if (skyTex) SDL_ReleaseGPUTexture(dev, skyTex);
     skyTex = nullptr;
     const SkyBox& sky = res.fetchActiveSky();
     if (sky.valid && !(skyTex = makeSky(dev, sky))) return false;
 
-    MapMesh mesh = buildMapMesh(map, light, res.wallTexSize());
-    if (mesh.vertices.empty()) return false;
-    batches = mesh.batches;
-
-    Texture white;
-    white.width = white.height = 1;
-    white.pixels = { 0xFFFFFFFFu };
-
-    for (const Batch& b : batches)
-    {
-        const Texture& src = b.tex >= 0 ? res.fetchWallTex(b.tex) : b.tex == TEX_FLOOR ? res.m_defFloor : b.tex == TEX_CEIL ? res.m_defCeil : white;
-        SDL_GPUTexture* t = makeTexture(dev, src);
-        if (!t) return false;
-        textures[b.tex] = t;
-    }
-
-    Uint32 bytes = Uint32(mesh.vertices.size() * sizeof(Vertex));
-    SDL_GPUBufferCreateInfo bi{};
-    bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
-    bi.size = bytes;
-    vertices = SDL_CreateGPUBuffer(dev, &bi);
-    return vertices && upload(dev, mesh.vertices.data(), bytes, vertices, nullptr);
+    sectorHeights.clear();
+    return syncMap(dev, map, res, light);
 }
 
 bool GpuWorld::init(SDL_GPUDevice *dev, SDL_Window *win)
@@ -219,6 +196,25 @@ bool GpuWorld::init(SDL_GPUDevice *dev, SDL_Window *win)
 
     pipeline = SDL_CreateGPUGraphicsPipeline(dev, &info);
 
+    info.depth_stencil_state.enable_depth_write = false;
+    info.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL;
+    info.rasterizer_state.enable_depth_bias = true;
+    info.rasterizer_state.depth_bias_constant_factor = -4.0f;
+    info.rasterizer_state.depth_bias_slope_factor = -1.0f;
+    decalPipeline = SDL_CreateGPUGraphicsPipeline(dev, &info);
+    info.depth_stencil_state.enable_depth_write = true;
+    info.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
+    info.rasterizer_state = {};
+
+    SDL_GPUBufferCreateInfo dbi{};
+    dbi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+    dbi.size = MAX_DECALS * 6 * sizeof(Vertex);
+    decalBuf = SDL_CreateGPUBuffer(dev, &dbi);
+    SDL_GPUTransferBufferCreateInfo dti{};
+    dti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    dti.size = dbi.size;
+    decalTransfer = SDL_CreateGPUTransferBuffer(dev, &dti);
+
     info.depth_stencil_state.enable_depth_test = false;
     info.depth_stencil_state.enable_depth_write = false;
     hudPipeline = SDL_CreateGPUGraphicsPipeline(dev, &info);
@@ -238,6 +234,7 @@ bool GpuWorld::init(SDL_GPUDevice *dev, SDL_Window *win)
     hti.size = hbi.size;
     hudTransfer = SDL_CreateGPUTransferBuffer(dev, &hti);
     if (!hudPipeline || !hudBuf || !hudTransfer) return false;
+    if (!decalPipeline || !decalBuf || !decalTransfer) return false;
 
     SDL_GPUShader* svs = Shader::loadShader(dev, "shaders/sky.vert.dxbc", SDL_GPU_SHADERSTAGE_VERTEX, 1);
     SDL_GPUShader* sfs = Shader::loadShader(dev, "shaders/sky.frag.dxbc", SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
@@ -314,6 +311,20 @@ void GpuWorld::draw(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SDL_GPUTextur
         SDL_DrawGPUPrimitives(pass, b.count, 1, b.first, 0);
     }
 
+    if (!decalDraws.empty())
+    {
+        SDL_BindGPUGraphicsPipeline(pass, decalPipeline);
+        SDL_GPUBufferBinding decals{ decalBuf, 0 };
+        SDL_BindGPUVertexBuffers(pass, 0, &decals, 1);
+        for (Uint32 i = 0; i < decalDraws.size(); i++)
+        {
+            SDL_GPUTextureSamplerBinding tsb{ spriteTextures.at(decalDraws[i]), sampler };
+            SDL_BindGPUFragmentSamplers(pass, 0, &tsb, 1);
+            SDL_DrawGPUPrimitives(pass, 6, 1, i * 6, 0);
+        }
+        SDL_BindGPUGraphicsPipeline(pass, pipeline);
+    }
+
     if (!spriteDraws.empty())
     {
         SDL_GPUBufferBinding sprites{ spriteBuf, 0 };
@@ -364,6 +375,9 @@ void GpuWorld::destroy(SDL_GPUDevice* dev)
     if (hudPipeline) SDL_ReleaseGPUGraphicsPipeline(dev, hudPipeline);
     if (hudBuf) SDL_ReleaseGPUBuffer(dev, hudBuf);
     if (hudTransfer) SDL_ReleaseGPUTransferBuffer(dev, hudTransfer);
+    if (decalPipeline) SDL_ReleaseGPUGraphicsPipeline(dev, decalPipeline);
+    if (decalBuf) SDL_ReleaseGPUBuffer(dev, decalBuf);
+    if (decalTransfer) SDL_ReleaseGPUTransferBuffer(dev, decalTransfer);
     if (skyTex) SDL_ReleaseGPUTexture(dev, skyTex);
     if (skySampler) SDL_ReleaseGPUSampler(dev, skySampler);
     if (skyPipeline) SDL_ReleaseGPUGraphicsPipeline(dev, skyPipeline);
@@ -371,6 +385,57 @@ void GpuWorld::destroy(SDL_GPUDevice* dev)
     if (depth) SDL_ReleaseGPUTexture(dev, depth);
     if (vertices) SDL_ReleaseGPUBuffer(dev, vertices);
     if (pipeline) SDL_ReleaseGPUGraphicsPipeline(dev, pipeline);
+}
+
+bool GpuWorld::syncMap(SDL_GPUDevice *dev, const Map &map, const ResourceManager &res, const DirectionalLight &light)
+{
+    std::vector<float> current;
+    for (const Sector& s : map.sectors)
+    {
+        current.push_back(s.floorHt);
+        current.push_back(s.ceilingHt);
+    }
+
+    if (current == sectorHeights) return true;
+
+    if (!updateGeometry(dev, map, res, light)) return false;
+    sectorHeights = current;
+    return true;
+}
+
+bool GpuWorld::updateGeometry(SDL_GPUDevice *dev, const Map &map, const ResourceManager &res, const DirectionalLight &light)
+{
+    MapMesh mesh = buildMapMesh(map, light, res.wallTexSize());
+    if (mesh.vertices.empty()) return false;
+
+    Texture white;
+    white.width = white.height = 1;
+    white.pixels = { 0xFFFFFFFFu };
+
+    for (const Batch& b : mesh.batches)
+    {
+        if (textures.count(b.tex)) continue;
+        const Texture& src = b.tex >= 0 ? res.fetchWallTex(b.tex) : b.tex == TEX_FLOOR ? res.m_defFloor : b.tex == TEX_CEIL ? res.m_defCeil : white;
+        SDL_GPUTexture* t = makeTexture(dev, src);
+        if (!t) return false;
+        textures[b.tex] = t;
+    }
+
+    Uint32 bytes = Uint32(mesh.vertices.size() * sizeof(Vertex));
+    SDL_GPUBufferCreateInfo bi{};
+    bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+    bi.size = bytes;
+    SDL_GPUBuffer* fresh = SDL_CreateGPUBuffer(dev, &bi);
+    if (!fresh || !upload(dev, mesh.vertices.data(), bytes, fresh, nullptr))
+    {
+        if (fresh) SDL_ReleaseGPUBuffer(dev, fresh);
+        return false;
+    }
+
+    if (vertices) SDL_ReleaseGPUBuffer(dev, vertices);
+    vertices = fresh;
+    batches = mesh.batches;
+    return true;
 }
 
 void GpuWorld::uploadHud(SDL_GPUDevice *dev, SDL_GPUCommandBuffer *cmd, const ResourceManager &res, const std::vector<Quad2D> &quads)
@@ -465,6 +530,79 @@ void GpuWorld::uploadSprites(SDL_GPUDevice *dev, SDL_GPUCommandBuffer *cmd, cons
     SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
     SDL_GPUTransferBufferLocation from{ spriteTransfer, 0 };
     SDL_GPUBufferRegion to{ spriteBuf, 0, Uint32(spriteDraws.size() * 6 * sizeof(Vertex)) };
+    SDL_UploadToGPUBuffer(copy, &from, &to, true);
+    SDL_EndGPUCopyPass(copy);
+}
+
+void GpuWorld::uploadDecals(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const Map& map, const ResourceManager& res, const std::vector<Decal>& actorDecals, const Camera& cam, DirectionalLight light)
+{
+    decalDraws.clear();
+    Vertex* out = static_cast<Vertex*>(SDL_MapGPUTransferBuffer(dev, decalTransfer, true));
+    if (!out) return;
+
+    light.dir = light.dir.normalized();
+    Vector3 cp = cam.getPos();
+    Vector2 camXZ{ cp.x, cp.z };
+
+    for (const std::vector<Decal>* list : { &map.decals, &actorDecals })
+    {
+        for (const Decal& d : *list)
+        {
+            if (decalDraws.size() >= MAX_DECALS) break;
+            if (d.wall < 0 || d.wall >= (int)map.walls.size()) continue;
+            if (d.texId < 0 || d.texId >= res.spriteTexSize()) continue;
+            const Wall& w = map.walls[d.wall];
+            if ((w.line.sideOf(camXZ) > 0.0f) == d.onBackside) continue;
+
+            const Texture& tex = res.fetchSpriteTex(d.texId);
+            SDL_GPUTexture*& gpuTex = spriteTextures[d.texId];
+            if (!gpuTex) gpuTex = makeTexture(dev, tex);
+            if (!gpuTex) continue;
+
+            Vector2 size = getDecalWorldSize(d, res.getAnims());
+            float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
+            if (d.clipId >= 0)
+            {
+                SDL_FRect r = d.anim.rect(res.getAnims().get(d.clipId));
+                u0 = r.x / tex.floatWidth;  u1 = (r.x + r.w) / tex.floatWidth;
+                v0 = r.y / tex.floatHeight; v1 = (r.y + r.h) / tex.floatHeight;
+            }
+
+            Vector2 a = w.line.start, b = w.line.end;
+            float len = (b - a).length();
+            Vector2 dir = (b - a) / len;
+            float s = d.u * len;
+            Vector2 mid = a + dir * s;
+            Vector2 n = { -dir.y, dir.x };
+            if (w.line.sideOf(mid + n) < 0.0f) n = n * -1.0f;
+            if (d.onBackside) n = n * -1.0f;
+
+            Vector2 off = n * 0.01f;
+            Vector2 left  = a + dir * (s - size.x * 0.5f) + off;
+            Vector2 right = a + dir * (s + size.x * 0.5f) + off;
+            float yBot = d.pos.y - size.y * 0.5f, yTop = d.pos.y + size.y * 0.5f;
+            float uL = d.onBackside ? u1 : u0;
+            float uR = d.onBackside ? u0 : u1;
+
+            int sec = d.onBackside ? w.backSect : w.frontSect;
+            if (sec < 0) sec = w.frontSect;
+            auto normal = w.normal;
+            if (d.onBackside) normal = -normal;
+            float c = std::clamp(float(shade(normal, light) * map.sectors[sec].light), 0.0f, 1.0f);
+
+            Vertex v00{ left.x,  yBot, left.y,  uL, v1, c }, v10{ right.x, yBot, right.y, uR, v1, c };
+            Vertex v11{ right.x, yTop, right.y, uR, v0, c }, v01{ left.x,  yTop, left.y,  uL, v0, c };
+            for (const Vertex& vert : { v00, v10, v11, v00, v11, v01 }) *out++ = vert;
+            decalDraws.push_back(d.texId);
+        }
+    }
+
+    SDL_UnmapGPUTransferBuffer(dev, decalTransfer);
+    if (decalDraws.empty()) return;
+
+    SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+    SDL_GPUTransferBufferLocation from{ decalTransfer, 0 };
+    SDL_GPUBufferRegion to{ decalBuf, 0, Uint32(decalDraws.size() * 6 * sizeof(Vertex)) };
     SDL_UploadToGPUBuffer(copy, &from, &to, true);
     SDL_EndGPUCopyPass(copy);
 }
