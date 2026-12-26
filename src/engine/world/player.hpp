@@ -2,13 +2,14 @@
 
 #include <iostream>
 #include <memory>
-
+#include <vector>
 #include <SDL3/SDL.h>
 
 #include "engine/core/collision.hpp"
 #include "engine/core/raycast.hpp"
 #include "camera.hpp"
 #include "renderer/text_renderer.hpp"
+#include "renderer/quad2d.hpp"
 
 #include "engine/resource/animation.hpp"
 
@@ -35,7 +36,7 @@ public:
     float getColRad() { return m_col.radius; }
 
     void update(float delta);
-    void render();
+    std::vector<Quad2D> getQuads();
 
     bool isDead() { return m_dead; }
 

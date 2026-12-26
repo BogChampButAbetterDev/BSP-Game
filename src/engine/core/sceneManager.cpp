@@ -7,6 +7,7 @@
 #include "game/actors/actor_jim.hpp"
 #include "game/actors/actor_nerdFace_test.hpp"
 #include "renderer/text_renderer.hpp"
+#include "renderer/gpu_world.hpp"
 
 // hey i think im getting the hang of this c++ stuff :)
 void safeCode()
@@ -21,11 +22,12 @@ SceneManager::SceneManager() = default;
 SceneManager::~SceneManager() = default;
 SceneManager& SceneManager::operator=(SceneManager&&) noexcept = default;
 
-SceneManager::SceneManager(ResourceManager *res, SDL_Renderer* sdl, Renderer* ren, DebugTraceBuffer* dbg, TextRender* textRen, int playerHUDId)
+SceneManager::SceneManager(ResourceManager *res, GpuWorld* wrl, SDL_GPUDevice* gpu, DebugTraceBuffer* dbg, TextRender* textRen, int playerHUDId, DirectionalLight& light)
 {
     m_resource = res;
-    m_SDLren = sdl;
-    m_ren = ren;
+    m_wrl = wrl;
+    m_gpu = gpu;
+    m_light = light;
     m_debugTraces = dbg;
     m_tex = textRen;
     m_pHudId = playerHUDId;
@@ -108,6 +110,7 @@ void SceneManager::loadScene(const std::string &mapName)
     for (Decal& d : m_currentScene->map.decals)
         d.texId = m_resource->loadSpriteTexture(d.texPath);
     
+    m_wrl->setMap(m_gpu, m_currentScene->map, *m_resource, m_light);
     m_state = SceneStates::PLAY;
 }
 

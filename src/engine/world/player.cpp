@@ -257,21 +257,20 @@ void Player::update(float delta)
     currAnim().update(delta);
 }
 
-void Player::render()
+std::vector<Quad2D> Player::getQuads()
 {
-    currAnim().renderFrameAnchored(m_ren, HAND_ANCHOR_X, HAND_ANCHOR_Y);
-    crosshair.renderFrame(m_ren, CROSSHAIR_ANCHOR_X, CROSSHAIR_ANCHOR_Y);
+    return { currAnim().quadAnchored(HAND_ANCHOR_X, HAND_ANCHOR_Y), crosshair.quadAt(CROSSHAIR_ANCHOR_X, CROSSHAIR_ANCHOR_Y) };
 }
 
 void Player::initAnims()
 {
-    handIdle.setImage("assets/hands/weaponspell1.png", m_ren);
+    handIdle.setImage("assets/hands/weaponspell1.png", *m_res);
     handIdle.setRenderScale(HAND_RENDER_SCALE);
     handIdle.setFrameTime(1.7);
     handIdle.setLooping(true);
     handIdle.addFrame(HAND_IDLE_FRAME);
 
-    spellBasic.setImage("assets/hands/weaponspell1.png", m_ren);
+    spellBasic.setImage("assets/hands/weaponspell1.png", *m_res);
     spellBasic.setRenderScale(HAND_RENDER_SCALE);
     spellBasic.setFrameTime(0.1f);
     spellBasic.setLooping(false);
@@ -280,7 +279,7 @@ void Player::initAnims()
     spellBasic.addFrame({ 10, 45, 47, 41 });
     spellBasic.addFrame({ 96, 41, 49, 44 });
 
-    crosshair.setImage("assets/crosshair/1.png", m_ren);
+    crosshair.setImage("assets/crosshair/1.png", *m_res);
     crosshair.setRenderScale(CROSSHAIR_RENDER_SCALE);
     crosshair.addFrame(CROSSHAIR_FRAME);
 }

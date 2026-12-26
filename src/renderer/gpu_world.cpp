@@ -35,7 +35,6 @@ namespace
 
 namespace
 {
-    // Uploads to a texture if tex is set, otherwise to buf
     bool upload(SDL_GPUDevice* dev, const void* data, Uint32 bytes, SDL_GPUBuffer* buf, SDL_GPUTexture* tex, Uint32 w = 0, Uint32 h = 0, Uint32 layer = 0)
     {
         SDL_GPUTransferBufferCreateInfo ti{};
@@ -132,6 +131,11 @@ bool GpuWorld::setMap(SDL_GPUDevice* dev, const Map& map, const ResourceManager&
 {
     for (auto& [id, t] : textures) SDL_ReleaseGPUTexture(dev, t);
     textures.clear();
+    for (auto& [id, t] : spriteTextures) SDL_ReleaseGPUTexture(dev, t);
+    spriteTextures.clear();
+    spriteDraws.clear();
+    hudDraws.clear();
+
     if (vertices) SDL_ReleaseGPUBuffer(dev, vertices);
     vertices = nullptr;
 
@@ -166,6 +170,16 @@ bool GpuWorld::setMap(SDL_GPUDevice* dev, const Map& map, const ResourceManager&
 
 bool GpuWorld::init(SDL_GPUDevice *dev, SDL_Window *win)
 {
+    SDL_GPUBufferCreateInfo sbi{};
+    sbi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+    sbi.size = MAX_SPRITES * 6 * sizeof(Vertex);
+    spriteBuf = SDL_CreateGPUBuffer(dev, &sbi);
+    SDL_GPUTransferBufferCreateInfo sti{};
+    sti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    sti.size = sbi.size;
+    spriteTransfer = SDL_CreateGPUTransferBuffer(dev, &sti);
+    if (!spriteBuf || !spriteTransfer) return false;
+
     SDL_GPUShader* vs = Shader::loadShader(dev, "shaders/world.vert.dxbc", SDL_GPU_SHADERSTAGE_VERTEX, 1, 1);
     SDL_GPUShader* fs = Shader::loadShader(dev, "shaders/world.frag.dxbc", SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
     if (!vs || !fs)
@@ -179,11 +193,12 @@ bool GpuWorld::init(SDL_GPUDevice *dev, SDL_Window *win)
     vb.pitch = sizeof(Vertex);
     vb.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
 
-    SDL_GPUVertexAttribute attr[3] = 
+    SDL_GPUVertexAttribute attr[4] = 
     {
         { 0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 0 },
         { 1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, 3 * sizeof(float) },
         { 2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT,  5 * sizeof(float) },
+        { 3, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, 6 * sizeof(float) }
     };
 
     SDL_GPUColorTargetDescription target{};
@@ -193,7 +208,7 @@ bool GpuWorld::init(SDL_GPUDevice *dev, SDL_Window *win)
     info.vertex_shader = vs;
     info.fragment_shader = fs;
     info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
-    info.vertex_input_state = { &vb, 1, attr, 3 };
+    info.vertex_input_state = { &vb, 1, attr, 4 };
     info.depth_stencil_state.enable_depth_test = true;
     info.depth_stencil_state.enable_depth_write = true;
     info.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
@@ -203,9 +218,26 @@ bool GpuWorld::init(SDL_GPUDevice *dev, SDL_Window *win)
     info.target_info.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
 
     pipeline = SDL_CreateGPUGraphicsPipeline(dev, &info);
+
+    info.depth_stencil_state.enable_depth_test = false;
+    info.depth_stencil_state.enable_depth_write = false;
+    hudPipeline = SDL_CreateGPUGraphicsPipeline(dev, &info);
+    info.depth_stencil_state.enable_depth_test = true;
+    info.depth_stencil_state.enable_depth_write = true;
+
     SDL_ReleaseGPUShader(dev, vs);
     SDL_ReleaseGPUShader(dev, fs);
     if (!pipeline) return false;
+
+    SDL_GPUBufferCreateInfo hbi{};
+    hbi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+    hbi.size = MAX_HUD * 6 * sizeof(Vertex);
+    hudBuf = SDL_CreateGPUBuffer(dev, &hbi);
+    SDL_GPUTransferBufferCreateInfo hti{};
+    hti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    hti.size = hbi.size;
+    hudTransfer = SDL_CreateGPUTransferBuffer(dev, &hti);
+    if (!hudPipeline || !hudBuf || !hudTransfer) return false;
 
     SDL_GPUShader* svs = Shader::loadShader(dev, "shaders/sky.vert.dxbc", SDL_GPU_SHADERSTAGE_VERTEX, 1);
     SDL_GPUShader* sfs = Shader::loadShader(dev, "shaders/sky.frag.dxbc", SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
@@ -282,6 +314,18 @@ void GpuWorld::draw(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SDL_GPUTextur
         SDL_DrawGPUPrimitives(pass, b.count, 1, b.first, 0);
     }
 
+    if (!spriteDraws.empty())
+    {
+        SDL_GPUBufferBinding sprites{ spriteBuf, 0 };
+        SDL_BindGPUVertexBuffers(pass, 0, &sprites, 1);
+        for (Uint32 i = 0; i < spriteDraws.size(); i++)
+        {
+            SDL_GPUTextureSamplerBinding tsb{ spriteTextures.at(spriteDraws[i]), sampler };
+            SDL_BindGPUFragmentSamplers(pass, 0, &tsb, 1);
+            SDL_DrawGPUPrimitives(pass, 6, 1, i * 6, 0);
+        }
+    }
+
     if (skyTex)
     {
         float sx = HALF_WID / cam.getFocal(), sy = HALF_HT / cam.getFocal();
@@ -296,12 +340,30 @@ void GpuWorld::draw(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SDL_GPUTextur
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
     }
 
+    if (!hudDraws.empty())
+    {
+        const float identity[16] = { 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 };
+        SDL_PushGPUVertexUniformData(cmd, 0, identity, sizeof(identity));
+        SDL_BindGPUGraphicsPipeline(pass, hudPipeline);
+        SDL_GPUBufferBinding hud{ hudBuf, 0 };
+        SDL_BindGPUVertexBuffers(pass, 0, &hud, 1);
+        for (Uint32 i = 0; i < hudDraws.size(); i++)
+        {
+            SDL_GPUTextureSamplerBinding tsb{ spriteTextures.at(hudDraws[i]), sampler };
+            SDL_BindGPUFragmentSamplers(pass, 0, &tsb, 1);
+            SDL_DrawGPUPrimitives(pass, 6, 1, i * 6, 0);
+        }
+    }
+
     SDL_EndGPURenderPass(pass);
 }
 
 void GpuWorld::destroy(SDL_GPUDevice* dev)
 {
     for (auto& [id, t] : textures) SDL_ReleaseGPUTexture(dev, t);
+    if (hudPipeline) SDL_ReleaseGPUGraphicsPipeline(dev, hudPipeline);
+    if (hudBuf) SDL_ReleaseGPUBuffer(dev, hudBuf);
+    if (hudTransfer) SDL_ReleaseGPUTransferBuffer(dev, hudTransfer);
     if (skyTex) SDL_ReleaseGPUTexture(dev, skyTex);
     if (skySampler) SDL_ReleaseGPUSampler(dev, skySampler);
     if (skyPipeline) SDL_ReleaseGPUGraphicsPipeline(dev, skyPipeline);
@@ -309,4 +371,100 @@ void GpuWorld::destroy(SDL_GPUDevice* dev)
     if (depth) SDL_ReleaseGPUTexture(dev, depth);
     if (vertices) SDL_ReleaseGPUBuffer(dev, vertices);
     if (pipeline) SDL_ReleaseGPUGraphicsPipeline(dev, pipeline);
+}
+
+void GpuWorld::uploadHud(SDL_GPUDevice *dev, SDL_GPUCommandBuffer *cmd, const ResourceManager &res, const std::vector<Quad2D> &quads)
+{
+    hudDraws.clear();
+    Vertex* out = static_cast<Vertex*>(SDL_MapGPUTransferBuffer(dev, hudTransfer, true));
+    if (!out) return;
+
+    for (const Quad2D& q : quads)
+    {
+        if (hudDraws.size() >= MAX_HUD) break;
+        if (q.texId < 0 || q.texId >= res.spriteTexSize()) continue;
+        const Texture& tex = res.fetchSpriteTex(q.texId);
+        SDL_GPUTexture*& gpuTex = spriteTextures[q.texId];
+        if (!gpuTex) gpuTex = makeTexture(dev, tex);
+        if (!gpuTex) continue;
+
+        float x0 = q.dst.x / DEF_WIN_WIDTH * 2 - 1, x1 = (q.dst.x + q.dst.w) / DEF_WIN_WIDTH * 2 - 1;
+        float y0 = 1 - q.dst.y / DEF_WIN_HEIGHT * 2, y1 = 1 - (q.dst.y + q.dst.h) / DEF_WIN_HEIGHT * 2;
+        float u0 = q.src.x / tex.floatWidth,  u1 = (q.src.x + q.src.w) / tex.floatWidth;
+        float v0 = q.src.y / tex.floatHeight, v1 = (q.src.y + q.src.h) / tex.floatHeight;
+
+        Vertex a{x0, y0, 0, u0, v0, 1}, b{x1, y0, 0, u1, v0, 1};
+        Vertex c{x1, y1, 0, u1, v1, 1}, d{x0, y1, 0, u0, v1, 1};
+        for (const Vertex& vert : { a, b, c, a, c, d }) *out++ = vert;
+        hudDraws.push_back(q.texId);
+    }
+
+    SDL_UnmapGPUTransferBuffer(dev, hudTransfer);
+    if (hudDraws.empty()) return;
+
+    SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+    SDL_GPUTransferBufferLocation from{ hudTransfer, 0 };
+    SDL_GPUBufferRegion to{ hudBuf, 0, Uint32(hudDraws.size() * 6 * sizeof(Vertex)) };
+    SDL_UploadToGPUBuffer(copy, &from, &to, true);
+    SDL_EndGPUCopyPass(copy);
+}
+
+void GpuWorld::uploadSprites(SDL_GPUDevice *dev, SDL_GPUCommandBuffer *cmd, const Map &map, const ResourceManager &res, const std::vector<Sprite3D> &sprites, const Camera &cam)
+{
+    spriteDraws.clear();
+    Vertex* out = static_cast<Vertex*>(SDL_MapGPUTransferBuffer(dev, spriteTransfer, true));
+    if (!out) return;
+
+    Vector3 right = cam.camToWorldDir({1, 0, 0});
+    Vector3 up = cam.camToWorldDir({0, 1, 0});
+
+    for (const Sprite3D& s : sprites)
+    {
+        if (spriteDraws.size() >= MAX_SPRITES) break;
+        if (s.texId < 0 || s.texId >= res.spriteTexSize()) continue;
+        const Texture& tex = res.fetchSpriteTex(s.texId);
+
+        SDL_GPUTexture*& gpuTex = spriteTextures[s.texId];
+        if (!gpuTex) gpuTex = makeTexture(dev, tex);
+        if (!gpuTex) continue;
+
+        float w = s.width, h = s.height;
+        float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
+        if (s.clipId >= 0)
+        {
+            SDL_FRect r = s.anim.rect(res.getAnims().get(s.clipId));
+            if (s.perPixelQuadSize > 0.0f)
+            {
+                w = r.w * s.perPixelQuadSize;
+                h = r.h * s.perPixelQuadSize;
+            }
+            u0 = r.x / tex.floatWidth;  u1 = (r.x + r.w) / tex.floatWidth;
+            v0 = r.y / tex.floatHeight; v1 = (r.y + r.h) / tex.floatHeight;
+        }
+
+        int sec = map.sectorAt({ s.pos.x, s.pos.z });
+        float light = sec >= 0 ? std::clamp(float(map.sectors[sec].light), 0.0f, 1.0f) : 1.0f;
+
+        auto corner = [&](float side, float rise, float u, float v)
+        {
+            float dx = side * w * 0.5f, dy = rise * h;
+            return Vertex{ s.pos.x + right.x * dx + up.x * dy,
+                           s.pos.y + right.y * dx + up.y * dy,
+                           s.pos.z + right.z * dx + up.z * dy,
+                           u, v, light, s.renderTint };
+        };
+        Vertex a = corner(-1, 0, u0, v1), b = corner(1, 0, u1, v1);
+        Vertex c = corner(1, 1, u1, v0),  d = corner(-1, 1, u0, v0);
+        for (const Vertex& vert : { a, b, c, a, c, d }) *out++ = vert;
+        spriteDraws.push_back(s.texId);
+    }
+
+    SDL_UnmapGPUTransferBuffer(dev, spriteTransfer);
+    if (spriteDraws.empty()) return;
+
+    SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+    SDL_GPUTransferBufferLocation from{ spriteTransfer, 0 };
+    SDL_GPUBufferRegion to{ spriteBuf, 0, Uint32(spriteDraws.size() * 6 * sizeof(Vertex)) };
+    SDL_UploadToGPUBuffer(copy, &from, &to, true);
+    SDL_EndGPUCopyPass(copy);
 }

@@ -2,8 +2,9 @@
 #include <vector>
 #include <SDL3/SDL.h>
 
+#include "resource_manager.hpp"
 #include "anim_clip.hpp"
-#include "engine/core/sprite.hpp"
+#include "renderer/quad2d.hpp"
 
 struct Animation
 {
@@ -12,12 +13,9 @@ struct Animation
 
     Animation() {}
 
-    void setImage(const std::string& path, SDL_Renderer* SDLRen) 
+    void setImage(const std::string& path, ResourceManager& res) 
     { 
-        if (!m_sprite.loadImage(path, SDLRen, true))  
-        {
-            m_sprite.clean();
-        }
+        m_texId = res.loadSpriteTexture(path);
     }
 
     void setFrameTime(float time)
@@ -54,23 +52,17 @@ struct Animation
         }
     }
 
-    void renderFrame(SDL_Renderer* SDLRen, float x, float y)
+    Quad2D quadAt(float x, float y)
     {
-        if (m_frames.empty()) return;
-        m_sprite.src = getCurrentFrame();
-        m_sprite.dst = {x, y, m_sprite.src.w * m_spriteScale, m_sprite.src.h * m_spriteScale};
-
-        m_sprite.render(SDLRen);
+        SDL_FRect s = getCurrentFrame();
+        return { m_texId, s, { x, y, s.w * m_spriteScale, s.h * m_spriteScale } };
     }
 
-    void renderFrameAnchored(SDL_Renderer* SDLRen, float anchorX, float anchorY)
+    Quad2D quadAnchored(float anchorX, float anchorY)
     {
-        if (m_frames.empty()) return;
-        m_sprite.src = getCurrentFrame();
-        float w = m_sprite.src.w * m_spriteScale;
-        float h = m_sprite.src.h * m_spriteScale;
-        m_sprite.dst = {anchorX - w, anchorY - h, w, h};
-        m_sprite.render(SDLRen);
+        SDL_FRect s = getCurrentFrame();
+        float w = s.w * m_spriteScale, h = s.h * m_spriteScale;
+        return { m_texId, s, { anchorX - w, anchorY - h, w, h } };
     }
 
     SDL_FRect getCurrentFrame() 
@@ -93,7 +85,7 @@ struct Animation
 private:
     std::vector<SDL_FRect> m_frames;
 
-    Sprite m_sprite;
+    int m_texId = -1;
 
     int m_currentFrame = 0;
 

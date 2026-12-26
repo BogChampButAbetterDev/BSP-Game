@@ -1,9 +1,11 @@
 #pragma once
 #include <SDL3/SDL.h>
 #include <unordered_map>
+#include "engine/core/sprite3D.hpp"
 #include "engine/world/camera.hpp"
 #include "engine/resource/resource_manager.hpp"
 #include "renderer/map_mesh.hpp"
+#include "renderer/quad2d.hpp"
 
 struct GpuWorld
 {
@@ -15,9 +17,24 @@ struct GpuWorld
     std::vector<Batch> batches;
     std::unordered_map<int, SDL_GPUTexture*> textures;
 
+    static constexpr Uint32 MAX_SPRITES = 512;
+    SDL_GPUBuffer* spriteBuf = nullptr;
+    SDL_GPUTransferBuffer* spriteTransfer = nullptr;
+    std::unordered_map<int, SDL_GPUTexture*> spriteTextures;
+    std::vector<int> spriteDraws;
+
+    static constexpr Uint32 MAX_HUD = 16;
+    SDL_GPUGraphicsPipeline* hudPipeline = nullptr;
+    SDL_GPUBuffer* hudBuf = nullptr;
+    SDL_GPUTransferBuffer* hudTransfer = nullptr;
+    std::vector<int> hudDraws;
+
     SDL_GPUGraphicsPipeline* skyPipeline = nullptr;
     SDL_GPUSampler* skySampler = nullptr;
     SDL_GPUTexture* skyTex = nullptr;
+
+    void uploadHud(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const ResourceManager& res, const std::vector<Quad2D>& quads);
+    void uploadSprites(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, const Map& map, const ResourceManager& res, const std::vector<Sprite3D>& sprites, const Camera& cam);
 
     bool init(SDL_GPUDevice* dev, SDL_Window* win);
     bool setMap(SDL_GPUDevice* dev, const Map& map, const ResourceManager& res, const DirectionalLight& light);

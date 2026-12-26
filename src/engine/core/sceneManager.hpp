@@ -8,10 +8,12 @@
 #include "engine/bsp/bsp_build.hpp"
 #include "engine/world/player.hpp"
 #include "raycast.hpp"
+#include "engine/world/lighting.hpp"
 
 struct Scene;
 class Renderer;
 class TextRender;
+struct GpuWorld;
 
 enum class SceneStates
 {
@@ -28,7 +30,7 @@ public:
     ~SceneManager();
     SceneManager& operator=(SceneManager&&) noexcept;
 
-    SceneManager(ResourceManager *res, SDL_Renderer* sdl, Renderer* ren, DebugTraceBuffer* dbg, TextRender* textRen, int playerHUDId);
+    SceneManager(ResourceManager *res, GpuWorld* wrl, SDL_GPUDevice* gpu, DebugTraceBuffer* dbg, TextRender* textRen, int playerHUDId, DirectionalLight& light);
 
     void loadScene(const std::string &mapName);
     void updateScene(float dt);
@@ -43,10 +45,12 @@ private:
     MapLoader m_ml;
 
     ResourceManager* m_resource = nullptr; // owned by game
-    SDL_Renderer* m_SDLren = nullptr;
+    GpuWorld* m_wrl = nullptr;
+    SDL_GPUDevice* m_gpu = nullptr;
     DebugTraceBuffer* m_debugTraces = nullptr;
-    Renderer* m_ren = nullptr;
     TextRender* m_tex = nullptr;
+
+    DirectionalLight m_light;
 
     std::string m_currentMapName = "";
 

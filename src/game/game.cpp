@@ -43,23 +43,19 @@ bool Game::init()
 
 void Game::run()
 {
-    m_scenes = SceneManager(&m_resource, nullptr, nullptr, &m_debugTraces, nullptr, m_healthId);
-    m_scenes.loadScene("maps/Highlands.lvl");
-
     DirectionalLight light =
     {
         .dir = {0.8f, 0.3f, 0.5f}
     };
-    if (!m_world.setMap(m_gpu, m_scenes.getCurrentSceneCtx()->map, m_resource, light)) return;
-
-    // m_ren.setLight(light);
-    // m_ren.getBuf().setActiveCamera(&m_scenes.getCurrentSceneCtx()->player.getCam());
 
     if (!m_world.init(m_gpu, m_win)) 
     {
         SDL_Log("world init failed: %s", SDL_GetError());
         return;
     }
+
+    m_scenes = SceneManager(&m_resource, &m_world, m_gpu, &m_debugTraces, nullptr, m_healthId, light);
+    m_scenes.loadScene("maps/Highlands.lvl");
 
     Uint32 frameCount = 0;
     Uint64 lastFpsUpdateTime = SDL_GetTicks(); 
@@ -113,7 +109,9 @@ void Game::run()
         SDL_GPUTexture* screen = nullptr;
         Uint32 w = 0, h = 0;
         if (SDL_WaitAndAcquireGPUSwapchainTexture(cmd, m_win, &screen, &w, &h) && screen)
-        {
+        {  
+            m_world.uploadSprites(m_gpu, cmd, map, m_resource, scene->entities.getAllSprites(), scene->player.getCam());
+            m_world.uploadHud(m_gpu, cmd, m_resource, scene->player.getQuads());
             m_world.draw(m_gpu, cmd, screen, w, h, scene->player.getCam());
         }
 
@@ -249,6 +247,7 @@ void Game::end()
     m_textRen.clearLables();
 
     //Platform::destroy_renderer(m_sdlren);
+    m_world.destroy(m_gpu);
     Platform::destroy_gpu_device(m_gpu, m_win);
     Platform::destroy_window(m_win);
     Platform::shutdown();
