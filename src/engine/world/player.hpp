@@ -8,7 +8,6 @@
 #include "engine/core/collision.hpp"
 #include "engine/core/raycast.hpp"
 #include "camera.hpp"
-#include "renderer/text_renderer.hpp"
 #include "renderer/quad2d.hpp"
 
 #include "engine/resource/animation.hpp"
@@ -22,7 +21,7 @@ class Player
 {
 public:
     Player() {}
-    Player(Vector3 pos, SDL_Renderer* ren, TextRender* texRen, DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res, int hudId);
+    Player(Vector3 pos, DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res, int hudId);
 
     Camera& getCam() const { return *m_cam; }
 
@@ -47,7 +46,6 @@ public:
     void takeDamage(float amount);
 
 private:
-    SDL_Renderer* m_ren = nullptr;
     std::unique_ptr<Camera> m_cam = nullptr;
 
     const CollisionWorld* m_world = nullptr;
@@ -60,9 +58,6 @@ private:
 
     void updateVertical(float delta);
 
-    void updateHealthHUD();
-
-    TextRender* m_textRen = nullptr;
     int m_healthHUDId = -1;
     float m_currentMaxHealth = 20.0f;
     float m_health = 0.0f;

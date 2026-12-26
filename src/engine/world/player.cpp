@@ -37,22 +37,18 @@ inline constexpr float CROSSHAIR_ANCHOR_Y = HALF_HT  - ((CROSSHAIR_FRAME.h * CRO
 
 static constexpr float TRACE_MAX_DIST = 100.0f;
 
-Player::Player(Vector3 pos, SDL_Renderer* ren, TextRender* texRen, DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res, int hudId)
+Player::Player(Vector3 pos,DebugTraceBuffer& traceBuf, EntityManager* eMan, ResourceManager* res, int hudId)
 {
     m_cam = std::make_unique<Camera>(pos);
-    m_ren = ren;
     m_debugTraces = &traceBuf;
 
     m_res = res;
     m_eMan = eMan;
 
-    m_textRen = texRen;
-
     initAnims();
 
     m_health = m_currentMaxHealth;
     m_healthHUDId = hudId;
-    updateHealthHUD();
 }
 
 void Player::snapToFloor()
@@ -78,7 +74,6 @@ void Player::takeDamage(float amount)
         m_dead = true;
     }
     m_health = newHealth;
-    updateHealthHUD();
 }
 
 void Player::fireTrace()
@@ -156,19 +151,6 @@ void Player::updateVertical(float delta)
 
     m_grounded = m_feetY <= fl + 0.01f;
     m_cam->m_pos.y = m_feetY + m_cam->getEyeHeight();
-}
-
-void Player::updateHealthHUD()
-{
-    if (!m_textRen) return;
-    TextLabel& hud = m_textRen->getLabel(m_healthHUDId);
-
-    hud.text = "HP: " + std::to_string(static_cast<int>(m_health));
-    m_textRen->updateText(hud, m_ren);
-
-    float w = 0.0f, h = 0.0f;
-    if (hud.tex) SDL_GetTextureSize(hud.tex, &w, &h);
-    hud.dst = { GMOV_ANCHOR_X, DEF_WIN_HEIGHT - GMOV_MARGIN - h, w, h };
 }
 
 void Player::update(float delta)

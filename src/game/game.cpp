@@ -3,7 +3,6 @@
 #include "actors/actor_fire_projectile.hpp"
 #include "actors/actor_door.hpp"
 #include "globals/factory_names.hpp"
-#include "renderer/decal_renderer.hpp"
 #include "engine/core/wall_decal.hpp"
 
 #include "engine/core/scene.hpp"
@@ -59,7 +58,11 @@ void Game::run()
         return; 
     }
 
-    m_scenes = SceneManager(&m_resource, &m_world, m_gpu, &m_debugTraces, nullptr, m_healthId, light);
+    m_healthId   = m_text.add("", 64, 0.0f, 1.0f, 24, -24);       // bottom left
+    m_gameOverId = m_text.add("Game Over", 64, 0.5f, 0.5f, 0, 0); // center
+    if (m_healthId < 0 || m_gameOverId < 0) { SDL_Log("Font load failed: %s", SDL_GetError()); return; }
+
+    m_scenes = SceneManager(&m_resource, &m_world, m_gpu, &m_debugTraces, m_healthId, light);
     m_scenes.loadScene("maps/Highlands.lvl");
 
     Uint32 frameCount = 0;
@@ -120,7 +123,9 @@ void Game::run()
         {  
             m_world.uploadSprites(m_gpu, cmd, map, m_resource, scene->entities.getAllSprites(), scene->player.getCam());
             m_world.uploadDecals(m_gpu, cmd, map, m_resource, scene->entities.getAllDecals(), scene->player.getCam(), light);
-            m_world.uploadHud(m_gpu, cmd, m_resource, scene->player.getQuads(), m_text.items(int(scene->player.getHealth()), scene->player.isDead()), scene->player.getDamageFlash());
+            m_text.setText(m_healthId, "HP: " + std::to_string(int(scene->player.getHealth())));
+            m_text.get(m_gameOverId).hide = !scene->player.isDead();
+            m_world.uploadHud(m_gpu, cmd, m_resource, scene->player.getQuads(), m_text.items(), scene->player.getDamageFlash());
             m_world.draw(m_gpu, cmd, screen, w, h, scene->player.getCam());
         }
 
@@ -194,9 +199,8 @@ void Game::pollEvents()
 
 void Game::end()
 {
-    m_textRen.clearLables();
-
     //Platform::destroy_renderer(m_sdlren);
+    m_text.destroy();
     m_world.destroy(m_gpu);
     m_text.destroy();
     Platform::destroy_gpu_device(m_gpu, m_win);

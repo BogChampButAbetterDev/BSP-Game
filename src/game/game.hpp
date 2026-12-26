@@ -1,7 +1,6 @@
 #pragma once
 #include <iostream>
 #include "engine/core/platform.hpp"
-#include "renderer/renderer.hpp"
 #include "renderer/gpu_world.hpp"
 #include "engine/world/camera.hpp"
 #include "engine/world/player.hpp"
@@ -14,8 +13,6 @@
 
 #include "engine/core/sceneManager.hpp"
 #include "actors/actor_jim.hpp"
-
-#include "renderer/text_renderer.hpp"
 
 #include "engine/bsp/bsp_build.hpp"
 
@@ -47,8 +44,6 @@ private:
     GpuWorld m_world;
     GpuText m_text;
 
-    Renderer m_ren;
-
     SDL_Event event;
     bool m_running = true;
 
@@ -63,8 +58,6 @@ private:
     DebugTraceBuffer m_debugTraces;
     
     SceneManager m_scenes;
-
-    TextRender m_textRen;
 
     GAME_STATE m_state = GAME_STATE::NONE;
 

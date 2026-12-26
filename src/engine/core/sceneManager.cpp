@@ -1,12 +1,10 @@
 #include "sceneManager.hpp"
 #include "scene.hpp"
-#include "renderer/renderer.hpp"
 #include "globals/factory_names.hpp"
 #include "game/actors/actor_door.hpp"
 #include "game/actors/actor_fire_projectile.hpp"
 #include "game/actors/actor_jim.hpp"
 #include "game/actors/actor_nerdFace_test.hpp"
-#include "renderer/text_renderer.hpp"
 #include "renderer/gpu_world.hpp"
 
 // hey i think im getting the hang of this c++ stuff :)
@@ -22,14 +20,13 @@ SceneManager::SceneManager() = default;
 SceneManager::~SceneManager() = default;
 SceneManager& SceneManager::operator=(SceneManager&&) noexcept = default;
 
-SceneManager::SceneManager(ResourceManager *res, GpuWorld* wrl, SDL_GPUDevice* gpu, DebugTraceBuffer* dbg, TextRender* textRen, int playerHUDId, DirectionalLight& light)
+SceneManager::SceneManager(ResourceManager *res, GpuWorld* wrl, SDL_GPUDevice* gpu, DebugTraceBuffer* dbg, int playerHUDId, DirectionalLight& light)
 {
     m_resource = res;
     m_wrl = wrl;
     m_gpu = gpu;
     m_light = light;
     m_debugTraces = dbg;
-    m_tex = textRen;
     m_pHudId = playerHUDId;
 }
 
@@ -48,7 +45,7 @@ void SceneManager::loadScene(const std::string &mapName)
 
     m_currentScene->map.tree = buildBSP(m_currentScene->map.walls);
 
-    m_currentScene->player = Player({0, 0, 0}, nullptr, nullptr, *m_debugTraces, &m_currentScene->entities, m_resource, m_pHudId);
+    m_currentScene->player = Player({0, 0, 0}, *m_debugTraces, &m_currentScene->entities, m_resource, m_pHudId);
 
     m_currentScene->world = CollisionWorld(&m_currentScene->map.tree, &m_currentScene->map.sectors);
 

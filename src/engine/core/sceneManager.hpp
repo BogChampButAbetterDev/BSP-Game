@@ -11,8 +11,6 @@
 #include "engine/world/lighting.hpp"
 
 struct Scene;
-class Renderer;
-class TextRender;
 struct GpuWorld;
 
 enum class SceneStates
@@ -30,7 +28,7 @@ public:
     ~SceneManager();
     SceneManager& operator=(SceneManager&&) noexcept;
 
-    SceneManager(ResourceManager *res, GpuWorld* wrl, SDL_GPUDevice* gpu, DebugTraceBuffer* dbg, TextRender* textRen, int playerHUDId, DirectionalLight& light);
+    SceneManager(ResourceManager *res, GpuWorld* wrl, SDL_GPUDevice* gpu, DebugTraceBuffer* dbg, int playerHUDId, DirectionalLight& light);
 
     void loadScene(const std::string &mapName);
     void updateScene(float dt);
@@ -48,7 +46,6 @@ private:
     GpuWorld* m_wrl = nullptr;
     SDL_GPUDevice* m_gpu = nullptr;
     DebugTraceBuffer* m_debugTraces = nullptr;
-    TextRender* m_tex = nullptr;
 
     DirectionalLight m_light;
 

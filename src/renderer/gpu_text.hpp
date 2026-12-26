@@ -12,61 +12,67 @@ struct TextItem
     Uint32 color; 
 }; 
 
+struct Label
+{
+    TTF_Font* font;
+    TTF_Text* text;
+    float ax, ay;  
+    float ox, oy; 
+    Uint32 color; 
+    float outline;
+    bool hide = false;
+};
+
 struct GpuText
 {
     TTF_TextEngine* engine = nullptr;
-    TTF_Font* font = nullptr;
-    TTF_Font* edgeFont = nullptr;
-    TTF_Text *hp = nullptr, *hpEdge = nullptr, *over = nullptr, *overEdge = nullptr;
+    std::vector<Label> labels;
 
     bool init(SDL_GPUDevice* dev)
     {
         if (!TTF_Init()) return false;
         engine = TTF_CreateGPUTextEngine(dev);
-        font = TTF_OpenFont("assets/fonts/CannedPixels.ttf", 64.0f);
-        edgeFont = TTF_OpenFont("assets/fonts/CannedPixels.ttf", 64.0f);
-        if (!engine || !font || !edgeFont) return false;
-        TTF_SetFontOutline(edgeFont, 10);
-        hp = TTF_CreateText(engine, font, "", 0);
-        hpEdge = TTF_CreateText(engine, edgeFont, "", 0);
-        over = TTF_CreateText(engine, font, "Game Over", 0);
-        overEdge = TTF_CreateText(engine, edgeFont, "Game Over", 0);
-        return hp && hpEdge && over && overEdge;
+        return engine != nullptr;
     }
 
-    std::vector<TextItem> items(int health, bool dead)
+    int add(const std::string& str, float size, float ax, float ay, float ox, float oy, Uint32 color = 0xFF0000FF, float outline = 5.0f)
     {
-        std::string s = "HP: " + std::to_string(health);
-        TTF_SetTextString(hp, s.c_str(), 0);
+        TTF_Font* font = TTF_OpenFont("assets/fonts/CannedPixels.ttf", size);
+        if (!font) return -1;
+        TTF_Text* text = TTF_CreateText(engine, font, str.c_str(), 0);
+        if (!text) { TTF_CloseFont(font); return -1; }
+        labels.push_back({ font, text, ax, ay, ox, oy, color, outline });
+        return int(labels.size()) - 1;
+    }
 
+    Label& get(int id) { return labels.at(id); }
+    void setText(int id, const std::string& s) { TTF_SetTextString(get(id).text, s.c_str(), 0); }
+
+    std::vector<TextItem> items()
+    {
         std::vector<TextItem> out;
-        auto outlined = [&](TTF_Text* t, float x, float y)
+        for (const Label& l : labels)
         {
-            constexpr float R = 5.0f;   // outline thickness in pixels
-            for (int dy = -1; dy <= 1; dy++)
-                for (int dx = -1; dx <= 1; dx++)
-                    if (dx || dy) out.push_back({ t, x + dx * R, y + dy * R, 0xFF000000 });
-            out.push_back({ t, x, y, 0xFF0000FF });   // red, drawn last
-        };
+            if (l.hide) continue;
+            int w = 0, h = 0;
+            TTF_GetTextSize(l.text, &w, &h);
+            float x = (DEF_WIN_WIDTH - w) * l.ax + l.ox;
+            float y = (DEF_WIN_HEIGHT - h) * l.ay + l.oy;
 
-        int w = 0, h = 0;
-        TTF_GetTextSize(hp, &w, &h);
-        outlined(hp, 24.0f, DEF_WIN_HEIGHT - 24.0f - h);
-
-        if (dead)
-        {
-            TTF_GetTextSize(over, &w, &h);
-            outlined(over, (DEF_WIN_WIDTH - w) * 0.5f, (DEF_WIN_HEIGHT - h) * 0.5f);
+            if (l.outline > 0)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                        if (dx || dy) out.push_back({ l.text, x + dx * l.outline, y + dy * l.outline, 0xFF000000 });
+            out.push_back({ l.text, x, y, l.color });
         }
         return out;
     }
 
     void destroy()
     {
-        for (TTF_Text* t : { hp, hpEdge, over, overEdge }) if (t) TTF_DestroyText(t);
+        for (Label& l : labels) { TTF_DestroyText(l.text); TTF_CloseFont(l.font); }
+        labels.clear();
         if (engine) TTF_DestroyGPUTextEngine(engine);
-        if (font) TTF_CloseFont(font);
-        if (edgeFont) TTF_CloseFont(edgeFont);
         TTF_Quit();
     }
 };
