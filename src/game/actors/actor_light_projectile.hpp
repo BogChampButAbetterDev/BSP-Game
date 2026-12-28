@@ -11,7 +11,8 @@ namespace Light
 constexpr float LIGHT_PER_PIXEL_SIZE = 0.1f;
 
 constexpr float LIGHT_SPEED = 50.0f; 
-constexpr float LIGHT_DAMAGE_AMOUNT = 10.0f;
+constexpr float LIGHT_DAMAGE_AMOUNT = 2.0f;
+constexpr float LIGHT_HOLD_DAMAGE = 6.0f;
 
 constexpr int PLAYER_OWNED = -1;
 
@@ -32,6 +33,8 @@ public:
     float damageRadius = 2.0f;
     float damageRateTime = 0.5f;
     float lifetime = 5.0f;
+
+    float appliedDamage = 0.0f;
 
     Vector3 velocity;
 

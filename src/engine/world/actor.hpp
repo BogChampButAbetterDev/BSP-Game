@@ -15,13 +15,15 @@ public:
 
     virtual void takeDamage(float amount)
     {
-        if (self.health <= 0.0f) 
+        float newHealth = self.health - amount;
+
+        if (newHealth <= 0.0f) 
         {
             self.pendingRemove = true;
             return;
         }
         
-        self.health -= amount;
+        self.health = newHealth;
 
         this->onDamage();
     }

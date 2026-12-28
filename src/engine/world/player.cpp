@@ -4,6 +4,7 @@
 #include "globals/factory_names.hpp"
 #include "game/actors/actor_fire_projectile.hpp"
 #include "game/actors/actor_light_projectile.hpp"
+#include "game/actors/actor_spell_charge.hpp"
 
 #include "engine/math/geometry.hpp"
 
@@ -156,27 +157,26 @@ void Player::updateVertical(float delta)
 
 void Player::update(float delta)
 {
-    Camera* camPtr = m_cam.get();
-    camPtr->m_direction = {0, 0, 0};
+    m_cam->m_direction = {0, 0, 0};
 
-    if (camPtr->in.w)      { camPtr->m_direction.z = 1; }
-    if (camPtr->in.s)      { camPtr->m_direction.z = -1; }
-    if (camPtr->in.a)      { camPtr->m_direction.x = -1; }
-    if (camPtr->in.d)      { camPtr->m_direction.x = 1; }
-    if (camPtr->in.arL)    { camPtr->m_yaw -= camPtr->m_rotSpeed * delta; }
-    if (camPtr->in.arR)    { camPtr->m_yaw += camPtr->m_rotSpeed * delta; }
-    if (camPtr->in.arUp)   { camPtr->m_pitch -= camPtr->m_rotSpeed * delta; }
-    if (camPtr->in.arDown) { camPtr->m_pitch += camPtr->m_rotSpeed * delta; }
+    if (m_cam->in.w)      { m_cam->m_direction.z = 1; }
+    if (m_cam->in.s)      { m_cam->m_direction.z = -1; }
+    if (m_cam->in.a)      { m_cam->m_direction.x = -1; }
+    if (m_cam->in.d)      { m_cam->m_direction.x = 1; }
+    if (m_cam->in.arL)    { m_cam->m_yaw -= m_cam->m_rotSpeed * delta; }
+    if (m_cam->in.arR)    { m_cam->m_yaw += m_cam->m_rotSpeed * delta; }
+    if (m_cam->in.arUp)   { m_cam->m_pitch -= m_cam->m_rotSpeed * delta; }
+    if (m_cam->in.arDown) { m_cam->m_pitch += m_cam->m_rotSpeed * delta; }
 
-    camPtr->m_yaw += camPtr->in.m_RX * MOUSE_SENSITIVITY;
-    camPtr->m_pitch += camPtr->in.m_RY * MOUSE_SENSITIVITY;
+    m_cam->m_yaw += m_cam->in.m_RX * MOUSE_SENSITIVITY;
+    m_cam->m_pitch += m_cam->in.m_RY * MOUSE_SENSITIVITY;
 
-    camPtr->m_pitch = std::clamp(camPtr->m_pitch, -89.0f, 89.0f);
+    m_cam->m_pitch = std::clamp(m_cam->m_pitch, -89.0f, 89.0f);
 
-    camPtr->in.m_RX = 0.0f;
-    camPtr->in.m_RY = 0.0f;
+    m_cam->in.m_RX = 0.0f;
+    m_cam->in.m_RY = 0.0f;
 
-    camPtr->m_direction = camPtr->m_direction.normalized();
+    m_cam->m_direction = m_cam->m_direction.normalized();
 
     Vector3 desired = m_cam->computeMove(1.0f);
     Vector2 target = { desired.x, desired.z };
@@ -190,15 +190,15 @@ void Player::update(float delta)
 
     if (m_world)
     {
-        Vector2 prev{ camPtr->m_pos.x, camPtr->m_pos.z };
+        Vector2 prev{ m_cam->m_pos.x, m_cam->m_pos.z };
         Vector2 p = m_world->move(prev, m_vel * delta, m_feetY, m_col);
         m_cam->m_pos.x = p.x;
         m_cam->m_pos.z = p.y;
         if (delta > 0.0f)
             m_vel = (p - prev) / delta;
 
-        bool jumpPressed = camPtr->in.space && !m_prevJump;
-        m_prevJump = camPtr->in.space;
+        bool jumpPressed = m_cam->in.space && !m_prevJump;
+        m_prevJump = m_cam->in.space;
         if (jumpPressed && m_grounded) 
         {
             m_velY = JUMP_STRENGTH; 
@@ -213,40 +213,8 @@ void Player::update(float delta)
         m_cam->m_pos.z += m_vel.y * delta;
     }
 
-    if (camPtr->in.lmb)
-    {
-        if (m_statLeft != AnimState::SPELL_BASIC_LEFT)
-        {
-            m_statLeft = AnimState::SPELL_BASIC_LEFT;
-            l_spellBasic.reset();
-            fireTrace();
-
-            Vector3 spawnDir = m_cam->getLookDir();
-            Vector3 spawnPos = m_cam->getPos() + spawnDir * PROJECTILE_EYE_DIST;
-            if (auto* proj = dynamic_cast<LightProjectile*>(m_eMan->spawn(LIGHT_PROJECTILE_FACTORY, *m_res, spawnPos)))
-            {
-                proj->velocity = spawnDir * Light::LIGHT_SPEED;
-                proj->ownerId = -1; // player is not classified as an actor
-            }
-        }
-    }
-    if (camPtr->in.rmb)
-    {
-        if (m_statRight != AnimState::SPELL_BASIC_RIGHT)
-        {
-            m_statRight = AnimState::SPELL_BASIC_RIGHT;
-            r_spellBasic.reset();
-            fireTrace();
-
-            Vector3 spawnDir = m_cam->getLookDir();
-            Vector3 spawnPos = m_cam->getPos() + spawnDir * PROJECTILE_EYE_DIST;
-            if (auto* proj = dynamic_cast<FireProjectile*>(m_eMan->spawn(FIRE_PROJECTILE_FACTORY, *m_res, spawnPos)))
-            {
-                proj->velocity = spawnDir * FIRE_SPEED;
-                proj->ownerId = -1; // player is not classified as an actor
-            }
-        }
-    }
+    updateCast(m_castL, m_cam->in.lmb, 1.0f, SpellType::LIGHT, delta);
+    updateCast(m_castR, m_cam->in.rmb, -1.0f, SpellType::FIREBALL, delta);
 
     if (m_statLeft == AnimState::SPELL_BASIC_LEFT && currAnimLeft().isFinished())
     {
@@ -309,4 +277,90 @@ void Player::initAnims()
     crosshair.setImage("assets/crosshair/1.png", *m_res);
     crosshair.setRenderScale(CROSSHAIR_RENDER_SCALE);
     crosshair.addFrame(CROSSHAIR_FRAME);
+}
+
+void Player::updateCast(CastButton &btn, bool down, float side, SpellType spell, float delta)
+{
+    static constexpr float HOLD_THRESHOLD = 0.2f;
+    static constexpr float SIDE_OFFSET = 0.4f;
+    static constexpr float DOWN_OFFSET = 0.3f;
+
+    if (down)
+    {
+        btn.heldTime += delta;
+
+        if (btn.heldTime >= HOLD_THRESHOLD)
+        {
+            Vector3 fwd = m_cam->getLookDir();
+            Vector3 right = Vector3{ -fwd.z, 0.0f, fwd.x }.normalized();
+            Vector3 pos = m_cam->getPos() + fwd * PROJECTILE_EYE_DIST + right * (side * SIDE_OFFSET);
+            pos.y -= DOWN_OFFSET;
+
+            if (!btn.charge)
+            {
+                btn.charge = dynamic_cast<SpellCharge*>(m_eMan->spawn(CHARGE_FACTORY, *m_res, pos));
+                if (btn.charge) btn.charge->setSpell(spell);
+            }
+
+            if (btn.charge)
+            {
+                pos.y -= btn.charge->self.sprite.height * 0.5;
+                btn.charge->self.pos = pos;
+            }
+        }
+    }
+    else if (btn.wasDown)
+    {
+        if (btn.charge)
+        {
+            btn.charge->self.pendingRemove = true;
+            btn.charge = nullptr;
+
+            if (side > 0) castBasic(spell, Light::LIGHT_HOLD_DAMAGE);
+            else castBasic(spell, FIRE_HOLD_DAMGE);
+        }
+        else 
+        {
+            if (side > 0) castBasic(spell, Light::LIGHT_DAMAGE_AMOUNT);
+            else castBasic(spell, FIRE_DAMAGE_AMOUNT);
+        }
+
+        btn.heldTime = 0.0f;
+    }
+
+    btn.wasDown = down;
+}
+
+void Player::castBasic(SpellType spell, float appliedDamage)
+{
+    bool left = (spell == SpellType::LIGHT);
+    AnimState& state = left ? m_statLeft : m_statRight;
+    AnimState casting = left ? AnimState::SPELL_BASIC_LEFT : AnimState::SPELL_BASIC_RIGHT;
+
+    if (state == casting) return;
+    state = casting;
+    (left ? l_spellBasic : r_spellBasic).reset();
+    fireTrace();
+
+    Vector3 dir = m_cam->getLookDir();
+    Vector3 pos = m_cam->getPos() + dir * PROJECTILE_EYE_DIST;
+
+    if (left)
+    {
+        if (auto* proj = dynamic_cast<LightProjectile*>(m_eMan->spawn(LIGHT_PROJECTILE_FACTORY, *m_res, pos)))
+        {
+            proj->velocity = dir * Light::LIGHT_SPEED;
+            proj->ownerId = -1;
+            proj->appliedDamage = appliedDamage;
+        }
+    }
+    else
+    {
+        if (auto* proj = dynamic_cast<FireProjectile*>(m_eMan->spawn(FIRE_PROJECTILE_FACTORY, *m_res, pos)))
+        {
+            proj->velocity = dir * FIRE_SPEED;
+            proj->ownerId = -1;
+            proj->appliedDamage = appliedDamage;
+        }
+    }
 }

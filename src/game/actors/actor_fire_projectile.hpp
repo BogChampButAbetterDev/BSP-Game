@@ -10,6 +10,7 @@ constexpr float FIRE_PER_PIXEL_SIZE = 0.1f;
 
 constexpr float FIRE_SPEED = 25.0f; 
 constexpr float FIRE_DAMAGE_AMOUNT = 10.0f;
+constexpr float FIRE_HOLD_DAMGE = 25.0f;
 
 constexpr int PLAYER_OWNED = -1;
 
@@ -29,6 +30,8 @@ public:
     float damageRadius = 2.0f;
     float damageRateTime = 0.5f;
     float lifetime = 5.0f;
+
+    float appliedDamage = 0.0f;
 
     Vector3 velocity;
 

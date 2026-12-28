@@ -17,6 +17,8 @@ void FireProjectile::init(ResourceManager &res)
 
     self.solid = false;
 
+    appliedDamage = FIRE_DAMAGE_AMOUNT;
+
     // offset anchor to center I suppose we can use a magic 0.5 here
     self.pos.y -= self.sprite.height * 0.5;
 
@@ -107,7 +109,7 @@ void FireProjectile::explode(WorldContext &ctx)
 
         if (distanceX * distanceX + distanceY * distanceY + distanceZ * distanceZ > reach * reach) return;
 
-        ctx.entities->damage(other.id, FIRE_DAMAGE_AMOUNT); 
+        ctx.entities->damage(other.id, appliedDamage); 
     });
 
     self.sprite.texId = m_explosionTexId;

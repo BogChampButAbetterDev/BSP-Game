@@ -1,11 +1,7 @@
 #include "sceneManager.hpp"
 #include "scene.hpp"
 #include "globals/factory_names.hpp"
-#include "game/actors/actor_door.hpp"
-#include "game/actors/actor_fire_projectile.hpp"
-#include "game/actors/actor_light_projectile.hpp"
-#include "game/actors/actor_jim.hpp"
-#include "game/actors/actor_nerdFace_test.hpp"
+#include "game/actors/allActors.hpp"
 #include "renderer/gpu_world.hpp"
 
 // hey i think im getting the hang of this c++ stuff :)
@@ -66,6 +62,7 @@ void SceneManager::loadScene(const std::string &mapName)
     m_currentScene->entities.registerType<Jim>(JIM_FACTORY);
     m_currentScene->entities.registerType<NerdFace>(NERD_FACTORY);
     m_currentScene->entities.registerType<FireProjectile>(FIRE_PROJECTILE_FACTORY);
+    m_currentScene->entities.registerType<SpellCharge>(CHARGE_FACTORY);
     m_currentScene->entities.registerType<LightProjectile>(LIGHT_PROJECTILE_FACTORY);
     m_currentScene->entities.registerType<Door>(DOOR_FACTORY);
 

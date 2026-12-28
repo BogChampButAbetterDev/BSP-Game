@@ -9,13 +9,21 @@
 #include "engine/core/raycast.hpp"
 #include "camera.hpp"
 #include "renderer/quad2d.hpp"
-
 #include "engine/resource/animation.hpp"
+
+#include "game/actors/actor_spell_charge.hpp"
 
 enum class AnimState { HAND_IDLE_LEFT, SPELL_BASIC_LEFT, HAND_IDLE_RIGHT, SPELL_BASIC_RIGHT };
 
 class EntityManager;
 class ResourceManager;
+
+struct CastButton
+{
+    bool wasDown = false;
+    float heldTime = 0.0f;
+    SpellCharge* charge = nullptr;
+};
 
 class Player
 {
@@ -70,9 +78,15 @@ private:
     bool  m_grounded = false;
     bool m_prevJump = false;
 
+    CastButton m_castL;
+    CastButton m_castR;
+
     bool m_dead = false;
 
     void initAnims();
+
+    void updateCast(CastButton& btn, bool down, float side, SpellType spell, float delta);
+    void castBasic(SpellType spell, float appliedDamage);
 
     AnimState m_statLeft = AnimState::HAND_IDLE_LEFT;
     AnimState m_statRight = AnimState::HAND_IDLE_RIGHT;

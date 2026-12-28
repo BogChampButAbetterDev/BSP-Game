@@ -11,7 +11,15 @@ void main()
     if (t.a == 0.0) discard;
 
     if (vLight > 1.5)  
+    {
         color = vec4(vTint.rgb, t.a);
+    }
     else
-        color = vec4(t.rgb * vLight, t.a);
+    {
+        float band = 0.35;
+        if (vLight > 0.75) band = 1.0;
+        else if (vLight > 0.35) band = 0.65;
+
+        color = vec4(t.rgb * band, t.a);
+    }
 }

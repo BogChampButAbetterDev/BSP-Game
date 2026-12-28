@@ -17,6 +17,8 @@ void LightProjectile::init(ResourceManager &res)
 
     self.sprite.perPixelQuadSize = LIGHT_PER_PIXEL_SIZE;
 
+    appliedDamage = LIGHT_DAMAGE_AMOUNT;
+
     self.solid = false;
 
     // offset anchor to center I suppose we can use a magic 0.5 here
@@ -109,7 +111,7 @@ void LightProjectile::explode(WorldContext &ctx)
 
         if (distanceX * distanceX + distanceY * distanceY + distanceZ * distanceZ > reach * reach) return;
 
-        ctx.entities->damage(other.id, LIGHT_DAMAGE_AMOUNT); 
+        ctx.entities->damage(other.id, appliedDamage); 
     });
 
     self.sprite.texId = m_explosionTexId;
